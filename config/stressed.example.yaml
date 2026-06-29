@@ -1,0 +1,59 @@
+mode: offline_replay
+fidelity: L1_TRADES_TOP_OF_BOOK
+symbol: BTCUSDT
+quote_asset: USDT
+base_asset: BTC
+starting_quote: "1000.00"
+ledger_path: labs/results/demo.sqlite3
+panic_token: local-dev-panic-token
+sharia:
+  policy_mode: research_only_no_orders
+  screening_file: config/asset-screening.example.yaml
+risk:
+  min_expected_net_edge_bps: "20"
+  max_position_value: "100"
+  max_asset_concentration_pct: "10"
+  max_concurrent_positions: 1
+  max_order_notional: "25"
+  max_daily_realized_loss: "10"
+  max_session_loss: "15"
+  max_drawdown_pct: "5"
+  trailing_capital_floor: "900"
+  max_consecutive_losses: 2
+  max_turnover_quote: "300"
+  cooldown_events_after_loss: 10
+  stale_data_seconds: 15
+  spread_blowout_bps: "12"
+  volatility_shock_bps: "120"
+  experiment_order_budget: 5
+cost:
+  preset: crisis
+  maker_fee_bps: "12"
+  taker_fee_bps: "12"
+  fee_floor_bps: "12"
+  slippage_bps: "8"
+  latency_bps: "6"
+  missed_fill_bps: "10"
+  queue_uncertainty_bps: "10"
+  adverse_selection_bps: "15"
+  cancellation_delay_bps: "5"
+  rejection_bps: "3"
+  safety_margin_bps: "15"
+  use_discount: false
+strategy:
+  breakout_lookback: 20
+  momentum_threshold_bps: "25"
+  exit_momentum_bps: "-10"
+  max_relative_spread_bps: "12"
+  min_dollar_volume: "10000"
+  max_volatility_bps: "100"
+  min_volatility_bps: "5"
+  order_notional: "25"
+ml:
+  enabled: true
+  abstention_probability: 0.70
+  random_seed: 42
+supervisor:
+  provider: disabled
+  timeout_seconds: 2.0
+  retry_budget: 0

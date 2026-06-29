@@ -1,0 +1,88 @@
+# Local secrets and private configuration
+.env
+.env.*
+!.env.example
+config/portfolio.local.yaml
+config/secrets.yaml
+config/*secret*.yaml
+*.key
+*.pem
+*.secret
+*.token
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.python-version
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.import_linter_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Build and packaging output
+build/
+dist/
+*.egg-info/
+*.whl
+
+# OS/editor/local tool state
+.DS_Store
+Thumbs.db
+.agents/
+.codex/
+.vscode/
+.idea/
+*.swp
+*.swo
+screenlog.*
+logs/
+tmp/
+.matplotlib-cache/
+.ipynb_checkpoints/
+
+# Data payloads and generated datasets
+data/raw/*
+data/interim/*
+data/processed/*
+data/datasets/*
+data/replays/*
+data/klines/*
+data/manifests/*
+!data/README.md
+!data/**/.gitkeep
+
+# Research outputs and model artifacts
+labs/results/*
+labs/checkpoints/*
+labs/data/*
+labs/**/*.ipynb_checkpoints/
+!labs/README.md
+!labs/results/.gitkeep
+!labs/checkpoints/.gitkeep
+
+# LaTeX transient build/cache files
+latex-publication/*.aux
+latex-publication/*.bbl
+latex-publication/*.blg
+latex-publication/*.fdb_latexmk
+latex-publication/*.fls
+latex-publication/*.log
+latex-publication/*.out
+latex-publication/*.synctex.gz
+latex-publication/*.toc
+latex-publication/.mplconfig/
+
+# Keep publication deliverables trackable
+!latex-publication/main.pdf
+!latex-publication/figures/*.pdf
+!latex-publication/figures/*.png
+!latex-publication/tables/*.csv
+!latex-publication/tables/*.tex

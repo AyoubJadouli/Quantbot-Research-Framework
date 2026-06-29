@@ -1,0 +1,51 @@
+# Aggressive research-only permissiveness controls.
+# This intentionally tries to create more paper trades and is expected to be risky.
+
+permissiveness:
+  target_min_daily_fills: 2
+  default_threshold: 0.35
+  min_threshold: 0.05
+  max_threshold: 0.90
+  threshold_buffer: 0.05
+  underfill_penalty: 12.0
+  loss_penalty_multiplier: 6.0
+  drawdown_penalty_multiplier: 1.25
+  turnover_penalty_multiplier: 0.001
+
+strategy:
+  momentum_threshold_bps: "0.1"
+  exit_momentum_bps: "5"
+  max_relative_spread_bps: "150"
+  min_dollar_volume: "1"
+  max_volatility_bps: "1500"
+  min_volatility_bps: "0"
+  order_notional: "5"
+
+risk:
+  min_expected_net_edge_bps: "-100"
+  max_order_notional: "5"
+  max_position_value: "75"
+  max_asset_concentration_pct: "10"
+  max_turnover_quote: "25000"
+  spread_blowout_bps: "200"
+  volatility_shock_bps: "2000"
+  experiment_order_budget: 2000
+  max_consecutive_losses: 1000
+
+cost:
+  preset: aggressive_research_only
+  maker_fee_bps: "10"
+  taker_fee_bps: "10"
+  fee_floor_bps: "10"
+  slippage_bps: "1"
+  latency_bps: "1"
+  missed_fill_bps: "1"
+  queue_uncertainty_bps: "1"
+  adverse_selection_bps: "1"
+  cancellation_delay_bps: "1"
+  rejection_bps: "1"
+  safety_margin_bps: "1"
+  use_discount: false
+
+ml:
+  abstention_probability: 0.35

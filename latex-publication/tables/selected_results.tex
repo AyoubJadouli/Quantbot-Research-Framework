@@ -1,0 +1,14 @@
+\begin{tabular}{llrrrrr}
+\toprule
+Strategy & Family & Protocol & Return (bps) & Fills & W/L & Win rate \\
+\midrule
+Cross-pair volume optimizer & Classical & retrospective & 679.2 & 75 & 63/12 & 84.0\% \\
+All4One min-loss local refine & Tabular ML & validation-tuned & 6,294.4 & 82 & 60/22 & 73.2\% \\
+Frozen All4One walk-forward & Tabular ML & walk-forward & -4,258.8 & 252 & 119/133 & 47.2\% \\
+One4All after-min outcome sparse & One4All & validation-tuned & 1,478.3 & 63 & 33/30 & 52.4\% \\
+One4All 30d high-coverage holdout & One4All & holdout & -3,389.9 & 60 & 24/36 & 40.0\% \\
+All4One market-breadth blacklist & Cascade & validation-tuned & 3,828.8 & 87 & 60/27 & 69.0\% \\
+Market-breadth previous-window & Cascade & out-of-sample & -1,426.1 & 31 & 10/21 & 32.3\% \\
+Causal monthly rotation cal6 & Regime rotation & causal & 76,884.0 & 9 & 6/3 & 66.7\% \\
+\bottomrule
+\end{tabular}

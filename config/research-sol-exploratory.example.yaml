@@ -1,0 +1,62 @@
+# Exploratory SOLUSDT paper-backtest preset.
+# This is intentionally looser than the conservative research config and is
+# overfit-prone. It is not a live-trading configuration or halal approval.
+mode: offline_replay
+fidelity: L1_TRADES_TOP_OF_BOOK
+symbol: SOLUSDT
+quote_asset: USDT
+base_asset: SOL
+starting_quote: "1000.00"
+ledger_path: labs/results/demo.sqlite3
+panic_token: local-dev-panic-token
+sharia:
+  policy_mode: conditional_allowlist
+  screening_file: config/asset-screening.public-research.example.yaml
+risk:
+  min_expected_net_edge_bps: "-40"
+  max_position_value: "250"
+  max_asset_concentration_pct: "30"
+  max_concurrent_positions: 1
+  max_order_notional: "50"
+  max_daily_realized_loss: "20"
+  max_session_loss: "30"
+  max_drawdown_pct: "10"
+  trailing_capital_floor: "800"
+  max_consecutive_losses: 20
+  max_turnover_quote: "5000"
+  cooldown_events_after_loss: 3
+  stale_data_seconds: 30
+  spread_blowout_bps: "80"
+  volatility_shock_bps: "800"
+  experiment_order_budget: 200
+cost:
+  preset: exploratory_research_only
+  maker_fee_bps: "10"
+  taker_fee_bps: "10"
+  fee_floor_bps: "10"
+  slippage_bps: "1"
+  latency_bps: "1"
+  missed_fill_bps: "1"
+  queue_uncertainty_bps: "2"
+  adverse_selection_bps: "2"
+  cancellation_delay_bps: "1"
+  rejection_bps: "1"
+  safety_margin_bps: "2"
+  use_discount: false
+strategy:
+  breakout_lookback: 12
+  momentum_threshold_bps: "1"
+  exit_momentum_bps: "-100"
+  max_relative_spread_bps: "80"
+  min_dollar_volume: "100"
+  max_volatility_bps: "800"
+  min_volatility_bps: "0"
+  order_notional: "50"
+ml:
+  enabled: true
+  abstention_probability: 0.02
+  random_seed: 42
+supervisor:
+  provider: disabled
+  timeout_seconds: 2.0
+  retry_budget: 0

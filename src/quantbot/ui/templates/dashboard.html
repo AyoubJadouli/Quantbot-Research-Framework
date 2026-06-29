@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quantbot Research Workbench</title>
+    <link rel="stylesheet" href="/static/dashboard.css">
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand-block">
+        <p class="eyebrow">Paper research</p>
+        <h1>Quantbot Workbench</h1>
+      </div>
+      <div class="header-meta">
+        <span>Research and paper controls only</span>
+        <div class="state-pill state-{{ safety.state | lower }}">{{ safety.state }}</div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar">
+        <nav class="side-nav" aria-label="Workbench views">
+          <button type="button" data-view="overview" class="active">Overview</button>
+          <button type="button" data-view="model">Model Lab</button>
+          <button type="button" data-view="backtest">Backtest</button>
+          <button type="button" data-view="live">Paper Live</button>
+          <button type="button" data-view="archive">Reference</button>
+        </nav>
+        <section class="rail-panel safety-panel">
+          <span>Safety</span>
+          <strong>{{ safety.default_action }}</strong>
+          <small>{{ safety.exchange_orders }}</small>
+        </section>
+        <section class="rail-panel">
+          <span>Mode</span>
+          <strong>{{ app.mode }}</strong>
+          <small>{{ app.fidelity }}</small>
+        </section>
+        <section class="rail-panel">
+          <span>Portfolio</span>
+          <strong>{{ portfolio.total_local }} {{ portfolio.local_currency }}</strong>
+          <small>{{ portfolio.total_usdt }} USDT</small>
+        </section>
+        <section class="rail-panel">
+          <span>API</span>
+          <strong id="apiStatus">idle</strong>
+          <small id="apiDetail">waiting</small>
+        </section>
+      </aside>
+
+      <section class="main-stack">
+        <section class="app-view overview-view is-active" data-view="overview">
+          <section class="summary-strip" aria-label="Active research setup">
+            <div>
+              <span>Model</span>
+              <strong>One4All 13m</strong>
+            </div>
+            <div>
+              <span>Validation</span>
+              <strong>Last month holdout</strong>
+            </div>
+            <div>
+              <span>Strategy</span>
+              <strong>Guarded rotation</strong>
+            </div>
+            <div>
+              <span>Orders</span>
+              <strong>Paper only</strong>
+            </div>
+          </section>
+          <section class="overview-actions" aria-label="Primary workspaces">
+            <button type="button" data-view="model">Open Model Lab</button>
+            <button type="button" data-view="backtest">Run Backtest</button>
+            <button type="button" data-view="live">Watch Paper Live</button>
+          </section>
+          <section class="panel overview-panel">
+            <div class="section-head">
+              <div>
+                <p class="section-kicker">Current workspace</p>
+                <h2>Choose one task from the side rail</h2>
+              </div>
+            </div>
+            <div class="overview-copy">
+              <p>Model Lab, Backtest, Paper Live, and Reference now live in separate app views. The old long scrolling dashboard is no longer the primary interaction model.</p>
+            </div>
+          </section>
+        </section>
+
+        <section class="panel model-panel app-view" id="model-lab" data-view="model">
+            <div class="section-head">
+              <div>
+                <p class="section-kicker">Model lab</p>
+                <h2>Training And Validation</h2>
+              </div>
+              <div class="section-actions">
+                <span id="modelStatus" class="mini-pill stopped">loading</span>
+                <a href="/api/research/model-summary">JSON</a>
+              </div>
+            </div>
+            <div class="toolbar">
+              <label for="symbolSelect">Symbol</label>
+              <select id="symbolSelect"></select>
+              <button id="refreshModelButton" type="button">Refresh</button>
+            </div>
+            <div class="summary-grid compact" id="modelMetrics">
+              <div><span>Buy AUC</span><strong>-</strong></div>
+              <div><span>Market AUC</span><strong>-</strong></div>
+              <div><span>Blacklist AUC</span><strong>-</strong></div>
+              <div><span>Selected</span><strong>-</strong></div>
+              <div><span>Precision</span><strong>-</strong></div>
+              <div><span>Validation</span><strong>-</strong></div>
+            </div>
+            <div class="chart-grid">
+              <div class="chart-shell tall">
+                <canvas id="trainingChart" aria-label="training data close chart"></canvas>
+              </div>
+              <div class="chart-shell tall">
+                <canvas id="predictionChart" aria-label="validation prediction chart"></canvas>
+              </div>
+            </div>
+          </section>
+
+        <section class="panel backtest-panel app-view" id="rotation-backtest" data-view="backtest">
+            <div class="section-head">
+              <div>
+                <p class="section-kicker">Research test</p>
+                <h2>Rotation Backtest</h2>
+              </div>
+              <div class="section-actions">
+                <span id="backtestStatus" class="mini-pill stopped">ready</span>
+                <a href="/api/research/backtest" title="Open the default backtest JSON">JSON</a>
+              </div>
+            </div>
+            <form id="backtestForm" class="control-grid">
+              <label>
+                <span>Start</span>
+                <input name="start" type="date" value="2025-06-01">
+              </label>
+              <label>
+                <span>End</span>
+                <input name="end" type="date" value="2026-06-23">
+              </label>
+              <label>
+                <span>Formation days</span>
+                <input name="formation_days" type="number" min="15" max="180" step="5" value="60">
+              </label>
+              <label>
+                <span>Fee bps</span>
+                <input name="roundtrip_fee_bps" type="number" min="0" max="200" step="5" value="20">
+              </label>
+              <button id="runBacktestButton" type="submit">Run Backtest</button>
+            </form>
+            <div class="backtest-run-meta" id="backtestRunMeta">
+              <span>No run yet</span>
+              <strong>Change inputs, then run backtest.</strong>
+            </div>
+            <div class="summary-grid compact" id="backtestMetrics">
+              <div><span>Final cash</span><strong>-</strong></div>
+              <div><span>Return</span><strong>-</strong></div>
+              <div><span>Trades</span><strong>-</strong></div>
+              <div><span>Wins</span><strong>-</strong></div>
+              <div><span>Losses</span><strong>-</strong></div>
+              <div><span>Drawdown</span><strong>-</strong></div>
+            </div>
+            <div class="chart-shell">
+              <canvas id="backtestChart" aria-label="backtest equity chart"></canvas>
+            </div>
+            <div class="table-wrap compact-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Start</th>
+                    <th>End</th>
+                    <th>Symbol</th>
+                    <th>Formation</th>
+                    <th>Return</th>
+                  </tr>
+                </thead>
+                <tbody id="backtestRows">
+                  <tr><td colspan="5">Choose a period and run the backtest.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+        <section class="panel live-panel app-view" id="paper-live" data-view="live">
+            <div class="section-head">
+              <div>
+                <p class="section-kicker">Paper monitor</p>
+                <h2>Live Test</h2>
+              </div>
+              <div class="section-actions">
+                <span id="liveBadge" class="mini-pill stopped">loading</span>
+                <a href="/api/live-test/status">JSON</a>
+              </div>
+            </div>
+            <div class="toolbar">
+              <button id="startLiveButton" type="button">Start</button>
+              <button id="stopLiveButton" type="button">Stop</button>
+            </div>
+            <div class="summary-grid compact" id="liveMetrics">
+              <div><span>Status</span><strong>-</strong></div>
+              <div><span>Equity</span><strong>-</strong></div>
+              <div><span>Net bps</span><strong>-</strong></div>
+              <div><span>Wins</span><strong>-</strong></div>
+              <div><span>Losses</span><strong>-</strong></div>
+              <div><span>Position</span><strong>-</strong></div>
+            </div>
+            <div class="table-wrap compact-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Symbol</th>
+                    <th>Price</th>
+                    <th>Formation</th>
+                    <th>Market</th>
+                    <th>Eligible</th>
+                  </tr>
+                </thead>
+                <tbody id="liveSignalRows">
+                  <tr><td colspan="5">No live state yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+        <section class="archive-grid app-view" id="research-archive" data-view="archive">
+          <details class="panel secondary-panel">
+            <summary>Legacy Run Summary <a href="/api/dashboard">JSON</a></summary>
+            <div class="summary-grid">
+              <div>
+                <span>Total Return</span>
+                <strong>{{ "%.2f"|format(backtest.get("total_return_bps", 0)) }} bps</strong>
+              </div>
+              <div>
+                <span>Max Drawdown</span>
+                <strong>{{ "%.2f"|format(backtest.get("max_drawdown_bps", 0)) }} bps</strong>
+              </div>
+              <div>
+                <span>Orders</span>
+                <strong>{{ backtest.get("orders", 0) }}</strong>
+              </div>
+              <div>
+                <span>Abstentions</span>
+                <strong>{{ backtest.get("abstentions", 0) }}</strong>
+              </div>
+              <div>
+                <span>Simulation</span>
+                <strong>{{ simulation.get("mode", "missing") }}</strong>
+              </div>
+              <div>
+                <span>Model AUC</span>
+                <strong>{{ "%.3f"|format(evaluation.get("auc", 0)) }}</strong>
+              </div>
+            </div>
+            <p class="warning">{{ backtest.get("warning", "Synthetic/offline result only; not evidence of live profitability.") }}</p>
+          </details>
+
+          <details class="panel secondary-panel">
+            <summary>Universe Candidates <a href="/api/universe/candidates">JSON</a></summary>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Symbol</th>
+                    <th>Score</th>
+                    <th>SMA bps</th>
+                    <th>Momentum</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in candidates %}
+                  <tr>
+                    <td>{{ row.symbol }}</td>
+                    <td>{{ "%.2f"|format(row.score) }}</td>
+                    <td>{{ "%.2f"|format(row.sma_fast_over_slow_bps) }}</td>
+                    <td>{{ "%.2f"|format(row.momentum_7d_bps) }}</td>
+                    <td>{{ row.halal_review_status }}</td>
+                  </tr>
+                  {% else %}
+                  <tr>
+                    <td colspan="5">No universe scan artifact found.</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <p class="note">{{ universe.get("note", "Research shortlist only; not a fatwa or approval.") }}</p>
+          </details>
+
+          <details class="panel secondary-panel">
+            <summary>Portfolio Valuation <a href="/api/portfolio">JSON</a></summary>
+            <div class="summary-grid">
+              <div>
+                <span>Total USDT</span>
+                <strong>{{ portfolio.total_usdt }}</strong>
+              </div>
+              <div>
+                <span>Total USD</span>
+                <strong>{{ portfolio.total_usd }}</strong>
+              </div>
+              <div>
+                <span>Total {{ portfolio.local_currency }}</span>
+                <strong>{{ portfolio.total_local }}</strong>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Asset</th>
+                    <th>Qty</th>
+                    <th>USDT price</th>
+                    <th>USDT value</th>
+                    <th>{{ portfolio.local_currency }} value</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in portfolio.holdings %}
+                  <tr>
+                    <td>{{ row.asset }}</td>
+                    <td>{{ row.quantity }}</td>
+                    <td>{{ row.price_usdt or "-" }}</td>
+                    <td>{{ row.value_usdt }}</td>
+                    <td>{{ row.value_local }}</td>
+                    <td>{{ row.price_status }}</td>
+                  </tr>
+                  {% else %}
+                  <tr>
+                    <td colspan="6">No portfolio holdings configured.</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <p class="note">{{ portfolio.note }} FX: {{ portfolio.usd_to_local_rate }} via {{ portfolio.fx_source }}.</p>
+          </details>
+          <details class="panel secondary-panel">
+            <summary>Ledger <a href="/api/ledger">JSON</a></summary>
+            <dl class="counts">
+              {% for name, count in ledger_counts.items() %}
+              <div>
+                <dt>{{ name }}</dt>
+                <dd>{{ count }}</dd>
+              </div>
+              {% endfor %}
+            </dl>
+          </details>
+
+          <details class="panel secondary-panel">
+            <summary>Artifacts <a href="/api/artifacts">JSON</a></summary>
+            <ul class="artifact-list">
+              {% for artifact in artifacts %}
+              <li class="{{ 'present' if artifact.exists else 'missing' }}">
+                <span>{{ artifact.key }}</span>
+                <small>{{ artifact.path }}</small>
+              </li>
+              {% endfor %}
+            </ul>
+          </details>
+
+          <details class="panel danger secondary-panel">
+            <summary>Manual Panic</summary>
+            <p>Requires the local panic token. Records an idempotent halt event in the ledger.</p>
+            <code>POST /api/panic</code>
+          </details>
+        </section>
+      </section>
+    </main>
+    <script>
+      const $ = (selector) => document.querySelector(selector);
+      const fmt = (value, digits = 2) => Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : "-";
+      const labelize = (value) => value ? String(value).replace(/[_-]+/g, " ") : "-";
+      const state = {
+        trainingSeries: [],
+        trainingMarkers: [],
+        predictionSeries: [],
+        backtestSeries: [],
+        backtestRunId: 0,
+        resizeTimer: null,
+        activeView: "overview",
+      };
+
+      function activateView(view, updateHash = true) {
+        const target = document.querySelector(`.app-view[data-view="${view}"]`) ? view : "overview";
+        state.activeView = target;
+        document.querySelectorAll(".app-view").forEach((node) => {
+          node.classList.toggle("is-active", node.dataset.view === target);
+        });
+        document.querySelectorAll("[data-view]").forEach((node) => {
+          if (node.matches("button")) node.classList.toggle("active", node.dataset.view === target);
+        });
+        if (updateHash) history.replaceState(null, "", `#${target}`);
+        window.setTimeout(redrawCharts, 80);
+      }
+
+      function setApiStatus(label, detail = "", kind = "idle") {
+        $("#apiStatus").textContent = label;
+        $("#apiDetail").textContent = detail;
+        $("#apiStatus").className = kind;
+      }
+
+      function setPill(node, label, kind = "stopped") {
+        node.textContent = label;
+        node.className = `mini-pill ${kind}`;
+      }
+
+      function setCards(root, values) {
+        [...root.querySelectorAll("strong")].forEach((node, index) => {
+          node.textContent = values[index] ?? "-";
+        });
+      }
+
+      function setBacktestMeta(label, detail) {
+        const node = $("#backtestRunMeta");
+        node.querySelector("span").textContent = label;
+        node.querySelector("strong").textContent = detail;
+      }
+
+      function clearBacktestResults() {
+        setPill($("#backtestStatus"), "changed", "stopped");
+        setBacktestMeta("Inputs changed", "Run backtest to calculate this exact configuration.");
+        setCards($("#backtestMetrics"), ["-", "-", "-", "-", "-", "-"]);
+        state.backtestSeries = [];
+        drawSeries($("#backtestChart"), state.backtestSeries, { emptyLabel: "Run a backtest" });
+        $("#backtestRows").innerHTML = `<tr><td colspan="5">Inputs changed. Run the backtest to refresh rows.</td></tr>`;
+      }
+
+      async function fetchJson(url, options = {}) {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), options.timeoutMs || 25000);
+        const started = performance.now();
+        try {
+          const response = await fetch(url, { ...options, signal: controller.signal });
+          const text = await response.text();
+          const elapsed = `${Math.round(performance.now() - started)} ms`;
+          if (!response.ok) {
+            throw new Error(`${response.status} ${text.slice(0, 120)}`);
+          }
+          setApiStatus("ok", elapsed, "pos");
+          return text ? JSON.parse(text) : {};
+        } catch (error) {
+          const message = error.name === "AbortError" ? "timeout" : error.message;
+          setApiStatus("error", message, "neg");
+          throw error;
+        } finally {
+          window.clearTimeout(timeout);
+        }
+      }
+
+      function resizeCanvas(canvas) {
+        const ratio = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = Math.max(320, Math.floor(rect.width * ratio));
+        canvas.height = Math.max(180, Math.floor(rect.height * ratio));
+        return { width: canvas.width, height: canvas.height, ratio };
+      }
+
+      function drawSeries(canvas, seriesList, options = {}) {
+        const { width, height } = resizeCanvas(canvas);
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+        const pad = { left: 50, right: 18, top: 18, bottom: 32 };
+        const all = seriesList.flatMap((series) => series.points || []);
+        if (!all.length) {
+          ctx.fillStyle = "#657184";
+          ctx.font = `${13 * (window.devicePixelRatio || 1)}px system-ui`;
+          ctx.fillText(options.emptyLabel || "No data", pad.left, pad.top + 20);
+          return;
+        }
+        const xs = all.map((point) => new Date(point.x).getTime()).filter(Number.isFinite);
+        const ys = all.map((point) => Number(point.y)).filter(Number.isFinite);
+        const minX = Math.min(...xs);
+        const maxX = Math.max(...xs);
+        const minY = Math.min(...ys);
+        const maxY = Math.max(...ys);
+        const ySpan = maxY === minY ? Math.max(Math.abs(maxY), 1) : maxY - minY;
+        const xFor = (x) => pad.left + ((new Date(x).getTime() - minX) / Math.max(maxX - minX, 1)) * (width - pad.left - pad.right);
+        const yFor = (y) => height - pad.bottom - ((Number(y) - (minY - ySpan * 0.08)) / (ySpan * 1.16)) * (height - pad.top - pad.bottom);
+        ctx.strokeStyle = "#e1e6ee";
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 4; i += 1) {
+          const y = pad.top + (i / 3) * (height - pad.top - pad.bottom);
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(width - pad.right, y);
+          ctx.stroke();
+        }
+        for (const marker of options.markers || []) {
+          if (!marker.x) continue;
+          const x = xFor(marker.x);
+          ctx.strokeStyle = marker.color || "#9a6700";
+          ctx.beginPath();
+          ctx.moveTo(x, pad.top);
+          ctx.lineTo(x, height - pad.bottom);
+          ctx.stroke();
+        }
+        for (const series of seriesList) {
+          const points = series.points || [];
+          ctx.strokeStyle = series.color || "#215db0";
+          ctx.lineWidth = series.width || 2;
+          ctx.beginPath();
+          points.forEach((point, index) => {
+            const x = xFor(point.x);
+            const y = yFor(point.y);
+            if (index === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#657184";
+        ctx.font = `${12 * (window.devicePixelRatio || 1)}px system-ui`;
+        ctx.fillText(fmt(maxY), 8, pad.top + 6);
+        ctx.fillText(fmt(minY), 8, height - pad.bottom);
+      }
+
+      function redrawCharts() {
+        drawSeries($("#trainingChart"), state.trainingSeries, { markers: state.trainingMarkers });
+        drawSeries($("#predictionChart"), state.predictionSeries);
+        drawSeries($("#backtestChart"), state.backtestSeries, { emptyLabel: "Run a backtest" });
+      }
+
+      async function loadModelAndTraining(symbol = "BTCUSDT") {
+        setPill($("#modelStatus"), "loading", "running");
+        try {
+          const [summary, training, predictions] = await Promise.all([
+            fetchJson("/api/research/model-summary"),
+            fetchJson(`/api/research/training-data?symbol=${encodeURIComponent(symbol)}&max_points=520`),
+            fetchJson("/api/research/validation-predictions?max_points=420"),
+          ]);
+          const metrics = summary.metrics || {};
+          const best = summary.best_one4all_threshold || {};
+          const split = summary.split || {};
+          setCards($("#modelMetrics"), [
+            fmt(metrics.buy_auc, 3),
+            fmt(metrics.market_confidence_auc, 3),
+            fmt(metrics.pair_blacklist_mean_auc, 3),
+            fmt(best.selected, 0),
+            `${fmt((best.win_precision || 0) * 100, 2)}%`,
+            split.validation_start ? split.validation_start.slice(0, 10) : "-",
+          ]);
+          const select = $("#symbolSelect");
+          if (!select.options.length) {
+            for (const item of training.symbols || []) {
+              const option = document.createElement("option");
+              option.value = item;
+              option.textContent = item;
+              select.appendChild(option);
+            }
+          }
+          select.value = training.symbol;
+          state.trainingSeries = [{
+            color: "#2457a6",
+            points: (training.candles || []).map((row) => ({ x: row.timestamp, y: row.close })),
+          }];
+          state.trainingMarkers = [
+            { x: split.train_start, color: "#697386" },
+            { x: split.validation_start, color: "#9a6700" },
+            { x: split.validation_end, color: "#16784f" },
+          ];
+          state.predictionSeries = [
+            {
+              color: "#2457a6",
+              points: (predictions.points || []).map((row) => ({ x: row.timestamp, y: row.is_min_probability })),
+            },
+            {
+              color: "#16784f",
+              points: (predictions.points || []).map((row) => ({ x: row.timestamp, y: row.market_confidence })),
+            },
+            {
+              color: "#b42318",
+              points: (predictions.points || []).map((row) => ({ x: row.timestamp, y: row.predicted_pair_blacklist_probability })),
+            },
+          ];
+          redrawCharts();
+          setPill($("#modelStatus"), "ready", "running");
+        } catch {
+          setPill($("#modelStatus"), "error", "stopped");
+        }
+      }
+
+      async function runBacktest(event) {
+        event?.preventDefault();
+        const runId = state.backtestRunId + 1;
+        state.backtestRunId = runId;
+        const button = $("#runBacktestButton");
+        const form = new FormData($("#backtestForm"));
+        const body = {
+          start: `${form.get("start")}T00:00:00Z`,
+          end: `${form.get("end")}T23:59:59Z`,
+          formation_days: Number(form.get("formation_days")),
+          roundtrip_fee_bps: Number(form.get("roundtrip_fee_bps")),
+          starting_cash_usdt: 100,
+        };
+        button.disabled = true;
+        button.textContent = "Running";
+        setPill($("#backtestStatus"), "running", "running");
+        setBacktestMeta(`Run #${runId} pending`, `${body.start.slice(0, 10)} to ${body.end.slice(0, 10)} · ${body.formation_days}d formation · ${body.roundtrip_fee_bps} bps fee`);
+        $("#backtestRows").innerHTML = `<tr><td colspan="5">Running backtest...</td></tr>`;
+        try {
+          const payload = await fetchJson("/api/research/backtest", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+            timeoutMs: 60000,
+          });
+          if (runId !== state.backtestRunId) return;
+          const summary = payload.summary || {};
+          const config = payload.config || body;
+          setBacktestMeta(
+            `Run #${runId} applied`,
+            `${String(config.start).slice(0, 10)} to ${String(config.end).slice(0, 10)} · ${config.formation_days}d formation · ${config.roundtrip_fee_bps} bps fee · ${summary.windows ?? "-"} windows`
+          );
+          setCards($("#backtestMetrics"), [
+            `${fmt(summary.final_cash_usdt)} USDT`,
+            `${fmt(summary.compounded_return_bps)} bps`,
+            summary.trades ?? "-",
+            summary.wins ?? "-",
+            summary.losses ?? "-",
+            `${fmt(summary.max_drawdown_bps)} bps`,
+          ]);
+          state.backtestSeries = [{
+            color: "#16784f",
+            points: (payload.equity || []).map((row) => ({ x: row.timestamp, y: row.cash_usdt })),
+          }];
+          drawSeries($("#backtestChart"), state.backtestSeries);
+          const rows = payload.rows || [];
+          $("#backtestRows").innerHTML = rows.length ? rows.map((row) => `
+            <tr>
+              <td>${String(row.hold_start).slice(0, 10)}</td>
+              <td>${String(row.hold_end).slice(0, 10)}</td>
+              <td>${row.selected_symbol}</td>
+              <td>${fmt(row.selected_formation_bps)}</td>
+              <td class="${row.rule_return_bps >= 0 ? "pos" : "neg"}">${fmt(row.rule_return_bps)}</td>
+            </tr>
+          `).join("") : `<tr><td colspan="5">No rows.</td></tr>`;
+          setPill($("#backtestStatus"), "done", "running");
+        } catch (error) {
+          $("#backtestRows").innerHTML = `<tr><td colspan="5">Backtest failed: ${error.message}</td></tr>`;
+          setPill($("#backtestStatus"), "error", "stopped");
+        } finally {
+          if (runId === state.backtestRunId) {
+            button.disabled = false;
+            button.textContent = "Run Backtest";
+          }
+        }
+      }
+
+      async function refreshLive() {
+        try {
+          const payload = await fetchJson("/api/live-test/status", { timeoutMs: 8000 });
+          const s = payload.state || {};
+          const liveLabel = payload.running ? "running" : (payload.external_running ? "external" : "stopped");
+          setPill($("#liveBadge"), liveLabel, payload.running ? "running" : "stopped");
+          setCards($("#liveMetrics"), [
+            labelize(s.status),
+            s.equity_usdt != null ? `${fmt(s.equity_usdt)} USDT` : "-",
+            s.total_net_bps != null ? `${fmt(s.total_net_bps)} bps` : "-",
+            s.wins ?? "-",
+            s.losses ?? "-",
+            s.position ? s.position.symbol : "-",
+          ]);
+          const signals = s.top_signals || [];
+          $("#liveSignalRows").innerHTML = signals.length ? signals.map((row) => `
+            <tr>
+              <td>${row.symbol}</td>
+              <td>${fmt(row.close, 6)}</td>
+              <td>${fmt(row.formation_return_bps)}</td>
+              <td>${fmt(row.market_return_bps)}</td>
+              <td>${row.eligible ? "yes" : "no"}</td>
+            </tr>
+          `).join("") : `<tr><td colspan="5">No live state yet.</td></tr>`;
+        } catch {
+          setPill($("#liveBadge"), "error", "stopped");
+        }
+      }
+
+      document.querySelectorAll("button[data-view]").forEach((button) => {
+        button.addEventListener("click", () => activateView(button.dataset.view));
+      });
+      window.addEventListener("hashchange", () => activateView(location.hash.slice(1), false));
+      $("#symbolSelect").addEventListener("change", (event) => loadModelAndTraining(event.target.value));
+      $("#refreshModelButton").addEventListener("click", () => loadModelAndTraining($("#symbolSelect").value || "BTCUSDT"));
+      $("#backtestForm").addEventListener("input", clearBacktestResults);
+      $("#backtestForm").addEventListener("submit", runBacktest);
+      $("#startLiveButton").addEventListener("click", async () => {
+        await fetchJson("/api/live-test/start", { method: "POST", timeoutMs: 10000 }).catch(() => null);
+        await refreshLive();
+      });
+      $("#stopLiveButton").addEventListener("click", async () => {
+        await fetchJson("/api/live-test/stop", { method: "POST", timeoutMs: 10000 }).catch(() => null);
+        await refreshLive();
+      });
+      window.addEventListener("resize", () => {
+        window.clearTimeout(state.resizeTimer);
+        state.resizeTimer = window.setTimeout(redrawCharts, 120);
+      });
+
+      activateView(location.hash.slice(1) || "overview", false);
+      redrawCharts();
+      loadModelAndTraining();
+      refreshLive();
+      setInterval(refreshLive, 10000);
+    </script>
+  </body>
+</html>

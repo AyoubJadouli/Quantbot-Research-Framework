@@ -1,0 +1,33 @@
+version: 1
+source_authority: "Example public research allowlist - not a fatwa"
+screening_date: "2026-06-21"
+review_expiry: "2026-12-21"
+assets:
+  BTC:
+    status: allowed_for_research_paper_only
+    stablecoin_status: not_stablecoin
+    authority: "Example only; obtain qualified scholar review"
+    reason: "Spot-only paper research asset; no yield, leverage, or derivative exposure in P0 paper mode."
+    evidence_reference: "docs/compliance/scholarly-positions.md"
+    prohibited_activity_flags: []
+  ETH:
+    status: allowed_for_research_paper_only
+    stablecoin_status: not_stablecoin
+    authority: "Example only; obtain qualified scholar review"
+    reason: "Spot-only paper research asset; no yield, leverage, staking, or derivative exposure in P0 paper mode."
+    evidence_reference: "docs/compliance/scholarly-positions.md"
+    prohibited_activity_flags: []
+  SOL:
+    status: allowed_for_research_paper_only
+    stablecoin_status: not_stablecoin
+    authority: "Example only; obtain qualified scholar review"
+    reason: "Spot-only paper research asset; no yield, leverage, staking, or derivative exposure in P0 paper mode."
+    evidence_reference: "docs/compliance/scholarly-positions.md"
+    prohibited_activity_flags: []
+  USDT:
+    status: allowed_for_research_paper_only
+    stablecoin_status: centralized_stablecoin_requires_extra_review
+    authority: "Example only; stablecoin reserve and counterparty risks require review"
+    reason: "Quote asset for paper-only research."
+    evidence_reference: "docs/compliance/scholarly-positions.md"
+    prohibited_activity_flags: []

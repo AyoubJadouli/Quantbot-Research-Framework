@@ -1,0 +1,15 @@
+sequenceDiagram
+participant S as Strategy
+participant A as ApprovalService
+participant R as Risk
+participant C as Compliance
+participant K as KillSwitch
+participant B as PaperBroker
+S->>A: SignalProposal
+A->>R: OrderIntent
+R-->>A: RiskDecision
+A->>C: Risk-approved intent
+C-->>A: ComplianceDecision
+A->>K: Check state
+K-->>A: KillSwitchDecision
+A->>B: ApprovedPaperOrder only

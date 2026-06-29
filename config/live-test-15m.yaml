@@ -1,0 +1,42 @@
+mode: paper_live_test
+strategy_mode: guarded_monthly_rotation
+starting_asset: USDT
+starting_cash_usdt: 100.0
+refresh_seconds: 30.0
+history_limit: 180
+interval: 1d
+rest_base: https://data-api.binance.vision
+
+model:
+  summary_path: labs/results/one4all_live_agent_13m12train_1val_20260628/summary.json
+
+rotation:
+  formation_days: 60
+  min_formation_bars: 42
+  min_market_return_bps: 0.0
+  min_symbol_return_bps: 0.0
+  max_entries_per_month: 1
+  hold_days: 30
+  stop_loss_bps: null
+  roundtrip_fee_bps: 20.0
+
+paper_rules:
+  use_all_cash_per_trade: true
+  max_trades_per_day: null
+  min_entry_probability: null
+  min_predicted_net_bps: null
+  min_exit_net_bps: null
+  stop_loss_bps: null
+  timeout_hours: null
+
+symbols:
+  - BTCUSDT
+  - ETHUSDT
+  - SOLUSDT
+  - XRPUSDT
+  - ZECUSDT
+  - TAOUSDT
+  - WLDUSDT
+  - MEGAUSDT
+  - BNBUSDT
+  - REUSDT

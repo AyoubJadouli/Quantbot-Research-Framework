@@ -1,0 +1,50 @@
+# Research-only permissiveness controls.
+# This file must not be used to justify live trading. It only changes paper backtests.
+
+permissiveness:
+  target_min_daily_fills: 2
+  default_threshold: 0.45
+  min_threshold: 0.18
+  max_threshold: 0.95
+  threshold_buffer: 0.03
+  underfill_penalty: 6.0
+  loss_penalty_multiplier: 5.0
+  drawdown_penalty_multiplier: 1.0
+  turnover_penalty_multiplier: 0.002
+
+strategy:
+  momentum_threshold_bps: "0.5"
+  exit_momentum_bps: "-80"
+  max_relative_spread_bps: "90"
+  min_dollar_volume: "25"
+  max_volatility_bps: "900"
+  min_volatility_bps: "0"
+  order_notional: "10"
+
+risk:
+  min_expected_net_edge_bps: "-35"
+  max_order_notional: "10"
+  max_position_value: "150"
+  max_asset_concentration_pct: "20"
+  max_turnover_quote: "12000"
+  spread_blowout_bps: "120"
+  volatility_shock_bps: "1200"
+  experiment_order_budget: 800
+
+cost:
+  preset: permissive_research_only
+  maker_fee_bps: "10"
+  taker_fee_bps: "10"
+  fee_floor_bps: "10"
+  slippage_bps: "1"
+  latency_bps: "1"
+  missed_fill_bps: "1"
+  queue_uncertainty_bps: "1"
+  adverse_selection_bps: "2"
+  cancellation_delay_bps: "1"
+  rejection_bps: "1"
+  safety_margin_bps: "1"
+  use_discount: false
+
+ml:
+  abstention_probability: 0.45

@@ -1,0 +1,15 @@
+llm:
+  provider: disabled
+  # The active quantbot config uses supervisor.provider. This file is only a
+  # provider reference; keep local OCA config and tokens outside the repo.
+  oca:
+    provider: oca
+    config_path: "~/cache/OCAStarter/config.yaml"
+    token_path: "~/cache/OCAStarter/token.json"
+  local_open_source:
+    endpoint: "http://127.0.0.1:11434"
+    model: "replace-with-local-model"
+  internal_oca:
+    profile_name: "replace-with-approved-profile"
+  oci_genai:
+    compartment_id: "replace-with-compartment-id"

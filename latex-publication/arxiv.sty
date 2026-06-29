@@ -1,0 +1,47 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{arxiv}[2026/06/29 Local arXiv-compatible preprint style]
+
+\RequirePackage{geometry}
+\RequirePackage{fancyhdr}
+
+\newif\ifarxiv@preprint
+\arxiv@preprintfalse
+
+\DeclareOption{preprint}{\arxiv@preprinttrue}
+\DeclareOption*{}
+\ProcessOptions\relax
+
+\geometry{
+  letterpaper,
+  margin=1in,
+  headheight=14pt,
+  headsep=18pt,
+  footskip=30pt
+}
+
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Failure Modes of Intraday Crypto Trading Models}
+\rhead{\small Preprint}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\makeatletter
+\renewcommand{\maketitle}{%
+  \thispagestyle{plain}%
+  \begin{center}%
+    {\LARGE\bfseries \@title\par}%
+    \vskip 1.2em%
+    {\large \@author\par}%
+    \vskip 0.75em%
+    {\small \@date\par}%
+  \end{center}%
+  \vskip 1.5em%
+}
+\makeatother
+
+\endinput

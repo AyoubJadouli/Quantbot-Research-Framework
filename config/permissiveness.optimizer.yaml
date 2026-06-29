@@ -1,0 +1,109 @@
+# Research-only validation optimizer search space.
+# This file controls paper backtest parameter sweeps only. It must not be used
+# to justify live trading or any mainnet order path.
+
+profiles:
+  - name: controlled_two_daily
+    permissiveness:
+      target_min_daily_fills: 2
+      default_threshold: 0.45
+      min_threshold: 0.12
+      max_threshold: 0.95
+      threshold_buffer: 0.03
+      underfill_penalty: 8.0
+      loss_penalty_multiplier: 6.0
+      drawdown_penalty_multiplier: 1.0
+      turnover_penalty_multiplier: 0.002
+    strategy:
+      momentum_threshold_bps: "0.5"
+      exit_momentum_bps: "-30"
+      max_relative_spread_bps: "100"
+      min_dollar_volume: "10"
+      max_volatility_bps: "1000"
+      min_volatility_bps: "0"
+      order_notional: "5"
+    risk:
+      min_expected_net_edge_bps: "-45"
+      max_order_notional: "5"
+      max_position_value: "75"
+      max_turnover_quote: "16000"
+      experiment_order_budget: 1200
+
+  - name: fast_exit_two_daily
+    permissiveness:
+      target_min_daily_fills: 2
+      default_threshold: 0.35
+      min_threshold: 0.05
+      max_threshold: 0.90
+      threshold_buffer: 0.05
+      underfill_penalty: 12.0
+      loss_penalty_multiplier: 7.0
+      drawdown_penalty_multiplier: 1.25
+      turnover_penalty_multiplier: 0.001
+    strategy:
+      momentum_threshold_bps: "0.1"
+      exit_momentum_bps: "5"
+      max_relative_spread_bps: "150"
+      min_dollar_volume: "1"
+      max_volatility_bps: "1500"
+      min_volatility_bps: "0"
+      order_notional: "5"
+    risk:
+      min_expected_net_edge_bps: "-100"
+      max_order_notional: "5"
+      max_position_value: "75"
+      max_turnover_quote: "25000"
+      experiment_order_budget: 2000
+      max_consecutive_losses: 1000
+
+  - name: tight_cost_three_daily
+    permissiveness:
+      target_min_daily_fills: 3
+      default_threshold: 0.50
+      min_threshold: 0.18
+      max_threshold: 0.95
+      threshold_buffer: 0.02
+      underfill_penalty: 10.0
+      loss_penalty_multiplier: 7.0
+      drawdown_penalty_multiplier: 1.5
+      turnover_penalty_multiplier: 0.003
+    strategy:
+      momentum_threshold_bps: "1.0"
+      exit_momentum_bps: "-10"
+      max_relative_spread_bps: "80"
+      min_dollar_volume: "25"
+      max_volatility_bps: "800"
+      min_volatility_bps: "0"
+      order_notional: "5"
+    risk:
+      min_expected_net_edge_bps: "-30"
+      max_order_notional: "5"
+      max_position_value: "50"
+      max_turnover_quote: "12000"
+      experiment_order_budget: 1000
+
+  - name: trend_follow_two_daily
+    permissiveness:
+      target_min_daily_fills: 2
+      default_threshold: 0.60
+      min_threshold: 0.20
+      max_threshold: 0.98
+      threshold_buffer: 0.01
+      underfill_penalty: 7.0
+      loss_penalty_multiplier: 6.0
+      drawdown_penalty_multiplier: 1.0
+      turnover_penalty_multiplier: 0.002
+    strategy:
+      momentum_threshold_bps: "4.0"
+      exit_momentum_bps: "-5"
+      max_relative_spread_bps: "100"
+      min_dollar_volume: "25"
+      max_volatility_bps: "1200"
+      min_volatility_bps: "0"
+      order_notional: "10"
+    risk:
+      min_expected_net_edge_bps: "-20"
+      max_order_notional: "10"
+      max_position_value: "100"
+      max_turnover_quote: "15000"
+      experiment_order_budget: 1000

@@ -1,0 +1,12 @@
+# Copy to config/portfolio.local.yaml for real balances.
+# Quantities are local/user-entered only. The app does not fetch private
+# exchange account balances.
+local_currency: MAD
+usd_to_local_fallback_rate: "9.95"
+holdings:
+  - asset: USDT
+    quantity: "0"
+  - asset: BTC
+    quantity: "0"
+  - asset: BNB
+    quantity: "0"

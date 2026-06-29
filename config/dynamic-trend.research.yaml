@@ -1,0 +1,103 @@
+# Research-only non-ML dynamic trend-following profiles.
+# Spot-only paper backtests; no shorting, no margin, no futures, no live trading.
+
+base_overrides:
+  strategy:
+    order_notional: "25"
+  risk:
+    min_expected_net_edge_bps: "-80"
+    max_order_notional: "25"
+    max_position_value: "250"
+    max_asset_concentration_pct: "30"
+    max_turnover_quote: "20000"
+    spread_blowout_bps: "180"
+    volatility_shock_bps: "1800"
+    experiment_order_budget: 1000
+    max_consecutive_losses: 1000
+  cost:
+    preset: dynamic_trend_research_only
+    maker_fee_bps: "10"
+    taker_fee_bps: "10"
+    fee_floor_bps: "10"
+    slippage_bps: "1"
+    latency_bps: "1"
+    missed_fill_bps: "1"
+    queue_uncertainty_bps: "1"
+    adverse_selection_bps: "1"
+    cancellation_delay_bps: "1"
+    rejection_bps: "1"
+    safety_margin_bps: "1"
+    use_discount: false
+
+profiles:
+  - name: six_hour_trend_atr_stop
+    trend:
+      lookback_bars: 360
+      fast_ema_bars: 120
+      slow_ema_bars: 720
+      entry_momentum_bps: "35"
+      exit_momentum_bps: "-15"
+      min_trend_bps: "3"
+      trailing_atr_multiple: "5"
+      min_trailing_stop_bps: "90"
+      max_trailing_stop_bps: "500"
+
+  - name: three_hour_fast_trend
+    trend:
+      lookback_bars: 180
+      fast_ema_bars: 60
+      slow_ema_bars: 360
+      entry_momentum_bps: "25"
+      exit_momentum_bps: "-10"
+      min_trend_bps: "2"
+      trailing_atr_multiple: "4"
+      min_trailing_stop_bps: "70"
+      max_trailing_stop_bps: "350"
+
+  - name: twelve_hour_slow_trend
+    trend:
+      lookback_bars: 720
+      fast_ema_bars: 240
+      slow_ema_bars: 1440
+      entry_momentum_bps: "55"
+      exit_momentum_bps: "-25"
+      min_trend_bps: "4"
+      trailing_atr_multiple: "6"
+      min_trailing_stop_bps: "120"
+      max_trailing_stop_bps: "650"
+
+  - name: tight_breakout_preserve
+    trend:
+      lookback_bars: 240
+      fast_ema_bars: 80
+      slow_ema_bars: 480
+      entry_momentum_bps: "45"
+      exit_momentum_bps: "0"
+      min_trend_bps: "5"
+      trailing_atr_multiple: "3"
+      min_trailing_stop_bps: "45"
+      max_trailing_stop_bps: "250"
+
+  - name: permissive_intraday_trend
+    trend:
+      lookback_bars: 90
+      fast_ema_bars: 30
+      slow_ema_bars: 180
+      entry_momentum_bps: "15"
+      exit_momentum_bps: "-5"
+      min_trend_bps: "1"
+      trailing_atr_multiple: "3"
+      min_trailing_stop_bps: "35"
+      max_trailing_stop_bps: "220"
+
+  - name: capital_preserve_long_trend
+    trend:
+      lookback_bars: 1440
+      fast_ema_bars: 360
+      slow_ema_bars: 2880
+      entry_momentum_bps: "80"
+      exit_momentum_bps: "-20"
+      min_trend_bps: "8"
+      trailing_atr_multiple: "5"
+      min_trailing_stop_bps: "100"
+      max_trailing_stop_bps: "600"

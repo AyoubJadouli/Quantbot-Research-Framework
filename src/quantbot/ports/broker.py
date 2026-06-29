@@ -1,0 +1,9 @@
+from __future__ import annotations
+from typing import Protocol
+from quantbot.domain.account import AccountState
+from quantbot.domain.orders import ApprovedPaperOrder, Fill, OrderStatus
+
+class BrokerPort(Protocol):
+    def submit_paper_order(self, order: ApprovedPaperOrder) -> OrderStatus: ...
+    def fills_for(self, client_order_id: str) -> list[Fill]: ...
+    def reconcile(self) -> AccountState: ...

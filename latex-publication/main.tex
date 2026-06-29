@@ -1,0 +1,411 @@
+\documentclass[11pt]{article}
+
+\usepackage[preprint]{arxiv}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+
+\graphicspath{{figures/}}
+\newcommand{\bps}{\mathrm{bps}}
+
+\hypersetup{
+  pdftitle={Failure Modes of Intraday Crypto Trading Models Under Chronological Validation},
+  pdfauthor={Anonymous Author},
+  pdfsubject={Quantitative finance, cryptocurrency forecasting, chronological validation},
+  pdfkeywords={cryptocurrency forecasting, LSTM, barrier labels, walk-forward validation, backtest overfitting}
+}
+
+\title{Failure Modes of Intraday Crypto Trading Models Under Chronological Validation}
+\author{
+  Anonymous Author\\
+  Affiliation withheld\\
+  Contact withheld
+}
+\date{June 29, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study whether sequence models can produce tradeable five-minute spot-crypto entries after transaction-cost assumptions when model selection is constrained to chronological data.  Using public Binance Spot OHLCV candles for a ten-pair universe, we compare classical cross-pair baselines, all-pair selector cascades, shared LSTM/Transformer/CNN outcome models, staged false-signal retraining, first-touch barrier labels, and slow momentum rotation.  The final intraday protocol trains on 2025-02-21 to 2026-02-22, calibrates thresholds on 2026-02-22 to 2026-05-24, and evaluates frozen profiles on the unseen 2026-05-24 to 2026-06-23 holdout.  The main contribution is a negative empirical result: validation-tuned intraday models frequently find sparse profitable pockets, but these pockets collapse under frozen walk-forward or holdout evaluation.  In the final after-min One4All LSTM, accepted-candidate precision fell from 46.2\% in calibration to 7.8\% on holdout; the only profile meeting a 60-trade coverage constraint lost -3389.87 bps.  A direct +30 bps first-touch target also failed.  The analysis identifies three recurring failure modes: local-extrema labels are weak tradeable targets, binary target-touch labels hide large timeout losses, and forcing high coverage turns sparse signal into negative expectancy.
+\end{abstract}
+
+\textbf{Keywords:} cryptocurrency forecasting, LSTM, barrier labels, walk-forward validation, backtest overfitting, transaction costs, momentum rotation.
+
+\section{Introduction}
+
+Machine-learning papers on financial prediction often report statistical improvements in labels such as next-period direction, future return, or future extrema.  A separate question is whether such predictions survive the path-dependent mechanics of a trading policy: fees, target-before-stop ordering, timeout exits, coverage requirements, and chronological model selection.  This distinction is particularly important in cryptocurrency markets, where high volatility can make retrospective target-touch labels appear learnable while still producing poor realized trade distributions.
+
+This paper examines that gap in a simulation-only spot-crypto setting.  The study began with the intuitive objective of buying a pair near a short-horizon low and selling it near a subsequent four-hour high.  Experiments then broadened from exact min/max labels to first-touch barriers, after-min entries, expected-net heads, tail-risk heads, market-breadth filters, retrained false-signal detectors, and slower regime-rotation baselines.  The central empirical question is whether any of these variants remains positive once profile selection is restricted to past data.
+
+The paper makes three contributions.  First, it provides a chronological negative study of multi-pair deep sequence models for five-minute crypto entry selection, with final evaluation on a 12-month train, 3-month calibration, and 30-day holdout split.  Second, it compares several label families---local extrema, after-min filters, first-touch +30 bps barriers, expected net return, and tail-loss heads---inside the same paper simulator.  Third, it diagnoses why validation pockets did not become a deployable high-frequency policy: local extrema were not stable targets, binary barrier labels ignored loss severity, and high trade-frequency constraints diluted sparse precision.
+
+The study should be read as a negative empirical report, not as investment advice or a deployed strategy.  All results are simulated from candles, and the final intraday conclusion is to abstain from deployment under the tested assumptions.
+
+\section{Related Work}
+
+This study sits between three literatures.  The first is market efficiency and momentum.  Classical efficiency arguments imply that short-horizon return prediction should be difficult after costs \citep{fama1970efficient}, while data-snooping warnings show that repeated model and rule searches can create misleading apparent anomalies \citep{lo1990datasnooping}.  Cross-sectional and time-series momentum show that slower return persistence can exist in some markets \citep{jegadeesh1993returns,moskowitz2012time}.  Cryptocurrency studies have documented changing efficiency properties, high volatility, and market segmentation rather than a stable free lunch \citep{urquhart2016inefficiency,bariviera2017inefficiency,katsiampa2017volatility,baur2018bitcoin,makarov2020trading,liu2021risks}.
+
+The second literature is financial machine learning.  LSTMs, convolutional networks, transformers, and other deep sequence models have been applied to equity and limit-order-book prediction \citep{hochreiter1997lstm,fischerkrauss2018deep,bao2017deep,sirignano2019universal,zhang2019deeplob,sezer2020financial,vaswani2017attention}, and broader asset-pricing work shows that nonlinear models can extract useful signals in large panels \citep{gu2020empirical}.  However, predictive accuracy on a label is not equivalent to a positive trading rule after costs and path-dependent exits.  Probability calibration and proper scoring are therefore relevant when model outputs are used as abstention gates \citep{gneiting2007strictly,guo2017calibration}.
+
+The third literature concerns data snooping and backtest overfitting.  Threshold search, repeated target redesign, and multiple strategy families create many degrees of freedom.  This paper therefore follows the spirit of bootstrap/reality-check, superior-predictive-ability, and backtest-overfitting warnings \citep{sullivan1999datasnooping,white2000reality,hansen2005spa,bailey2014backtest,lopezdeprado2018afml}: validation pockets are treated as hypotheses, not evidence of a deployable policy, until they survive frozen chronological tests.
+
+\section{Experimental Design and Safety Boundary}
+
+\subsection{Simulation boundary and architecture}
+
+The experiments are deliberately simulation-only.  Models produce candidate entries, pair choices, and outcome scores; a separate paper simulator applies fees, target/stop ordering, timeout exits, and policy gates.  No result in this paper is a broker-native order instruction.  This boundary is important methodologically because it forces every model score to be evaluated through the same path-dependent execution model.
+
+Figure~\ref{fig:pipeline} shows the evidence loop used throughout the study.  Candle data are transformed into features and supervised labels, candidate policies are selected only on calibration slices where applicable, and frozen policies are then scored by the simulator.  Negative results are retained because the main threat is not implementation failure but repeated rediscovery of validation overfit.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{research_pipeline.pdf}
+  \caption{Simulation-only evidence loop.  Model outputs are converted to candidate policies and evaluated by a common paper simulator.}
+  \label{fig:pipeline}
+\end{figure}
+
+\subsection{Datasets, universes, and periods}
+
+The experiments used public Binance Spot OHLCV candles.  The main intraday study used five-minute bars; slower rotation experiments used daily/monthly windows derived from the same candle families or from a 15-minute alternate universe.  The most recent One4All holdout used a two-year local snapshot whose latest candle ended at 2026-06-23 07:45 UTC.  Its ten-symbol universe was:
+\[
+\begin{gathered}
+\{\text{BNBUSDT}, \text{BTCUSDT}, \text{ETHUSDT}, \text{MEGAUSDT}, \text{REUSDT},\\
+\text{SOLUSDT}, \text{TAOUSDT}, \text{WLDUSDT}, \text{XRPUSDT}, \text{ZECUSDT}\}.
+\end{gathered}
+\]
+Longer regime-rotation experiments also used a five-year top-volume universe and a 27-month/15-minute alternate universe.  The five-year universe was selected mechanically by daily quote volume among symbols with sufficient history and included pairs such as BTCUSDT, ETHUSDT, SOLUSDT, XRPUSDT, BNBUSDT, DOGEUSDT, SHIBUSDT, ADAUSDT, AVAXUSDT, and TRXUSDT.  These longer-history experiments were useful for robustness checks, but the asset-eligibility screen was mechanical and not a legal, religious, or investment conclusion.
+
+Figure~\ref{fig:periods} shows the final holdout split.  Earlier experiments used several other protocols: latest-three-month validation, previous-window validation, weekly two-week retraining, 15-day staged folds, and monthly causal rotation windows.  The final 30-day test is emphasized because it froze all profile choices before scoring the holdout.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{data_period_timeline.pdf}
+  \caption{Chronological split for the final 30-day holdout.  The holdout was not used for model or threshold selection.}
+  \label{fig:periods}
+\end{figure}
+
+\subsection{Feature construction}
+
+The All4One/One4All datasets transformed each symbol's candles into per-symbol and cross-symbol features.  Per-symbol features included close-to-close returns over short and medium windows, rolling volatility, quote-volume features, candle location, distance to recent rolling lows/highs, bars since the recent rolling low, drawdown measures, and future-window labels used only for supervised training.  Cross-pair features included market return aggregates, market breadth, volatility ranks, drawdown ranks, and relative symbol strength.  The goal was not to forecast the next candle but to identify whether a candidate entry had sufficient future favorable excursion after fees and limited adverse tail risk.
+
+For the final One4All LSTM holdout run, the sequence input was a 96-bar lookback, corresponding to eight hours of five-minute data.  The trade-decision horizon was four hours.  The chosen 96-bar context therefore included both recent local structure and a broader intraday regime context before the candidate timestamp.
+
+\subsection{Friction and simulator assumptions}
+
+The simulator used explicit round-trip fee assumptions, typically 20 bps, and modeled stops, target hits, timeout closes, realized loss, active days, entry gaps, and paper cash paths.  Candle-level simulation cannot prove prospective fill quality, queue priority, or latency behavior; for this reason the study rejected passive market making, triangular arbitrage, reinforcement-learning market making, and LLM-directed trading.
+
+\subsection{Label construction and first-touch exits}
+
+The experiments repeatedly found that unordered future extrema are misleading.  A future high above the target does not imply that a policy could survive the path before the high.  Later experiments therefore used first-touch labels.  For an entry at close price \(p_t\), net target \(g=30\) bps, fee assumption \(c\), stop \(s\), and four-hour horizon \(H\), the simulator defined
+\[
+p_{\mathrm{target}} = p_t\left(1 + \frac{g+c}{10{,}000}\right),
+\qquad
+p_{\mathrm{stop}} = p_t\left(1 - \frac{s}{10{,}000}\right).
+\]
+The forward path was scanned in chronological order.  If a candle low touched the stop before the target, the realized net was \(-(s+c)\) bps.  If a candle high touched the target first, the realized net was \(g\) bps.  If neither event occurred within \(H\), the exit used the horizon close:
+\[
+r_{\mathrm{timeout}} = 10{,}000\left(\frac{p_{t+H}}{p_t}-1\right)-c.
+\]
+Figure~\ref{fig:firsttouch} illustrates this label and exit rule.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{first_touch_labeling.pdf}
+  \caption{First-touch target/stop/timeout labeling.  This replaced the weaker unordered future-max target in later experiments.}
+  \label{fig:firsttouch}
+\end{figure}
+
+The after-min label used in the final One4All branch required the current bar to be after the recent four-hour low rather than exactly at the low.  Concretely, the candidate had to satisfy a distance-to-low gate and have bars-since-low in a bounded interval:
+\[
+\mathrm{dist\_to\_low}_{4h} \le 70 \bps,
+\qquad
+1 \le \mathrm{bars\_since\_low}_{4h} \le 12.
+\]
+The sell30 label then required both after-min status and first-touch success.  The expected-net head learned the realized first-touch net bps, and the tail head learned whether realized net fell below a configured loss-tail threshold.  The later sell30-outcome variant removed the after-min restriction and trained the entry head directly on first-touch +30 bps success across all bars.
+
+\section{Strategy Families}
+
+\subsection{Classical and tabular baselines}
+
+Early experiments tested cross-pair volume perturbation ideas, dip-peak rules, tabular classifiers, and local All4One refinements.  The best pre-deep-learning baseline was a cross-pair volume optimizer with +679.19 bps over 75 fills.  Tabular All4One min-loss refinements produced much larger validation returns, including +6294.39 bps over 82 fills, but these were explicitly validation-tuned and later failed frozen walk-forward tests.
+
+The first major lesson was that validation return alone was not enough.  A frozen All4One champion walk-forward across three recent one-month folds lost -4258.84 bps over 252 fills.  Acceptance filters such as logistic stop-loss filters, histogram-gradient-boosted filters, and TCN filters reduced damage in some slices but did not convert the strategy into a robust positive-expectancy policy.
+
+\subsection{All4One cascade}
+
+The All4One cascade used a multi-pair sequence selector plus separate outcome heads.  Its broad structure was:
+\begin{enumerate}[leftmargin=*]
+  \item a multi-pair LSTM selector consuming all ten-pair OHLCV+indicator history;
+  \item a high-MFE head estimating whether enough favorable excursion would occur;
+  \item a stop-risk or dynamic-stop head estimating loss or stop behavior;
+  \item a gate requiring sufficiently high buy probability, high-MFE probability, low stop-risk probability, and adequate predicted peak.
+\end{enumerate}
+
+Figure~\ref{fig:all4onearch} shows the architecture at the level used by the experiments.  The selector generated a candidate timestamp, pair, and expected peak.  The outcome heads then scored the selected candidate for favorable excursion and stop risk.  A final policy layer applied fixed or swept gates, optional market-breadth and symbol filters, and dynamic-stop parameters before sending accepted rows to the paper simulator.  The cascade was intentionally modular: changing the high-MFE head, stop-risk head, blacklist, or dynamic stop did not alter the safety boundary.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{all4one_cascade_architecture.pdf}
+  \caption{All4One cascade architecture.  The policy gate combines model scores with rule filters before paper-only simulation.}
+  \label{fig:all4onearch}
+\end{figure}
+
+This architecture produced useful diagnostics.  The market-breadth-blacklist policy, for example, found that a previously successful date cut could be generalized into a bad-regime condition: reject candidates when short-term market return and market breadth were both weak.  On the latest three-month validation slice, this policy returned +3828.80 bps with 87 fills and 60 wins / 27 losses.  However, applying the fixed blocker to the previous three-month window produced -1426.11 bps with 31 fills.  The blocker reduced realized loss and stop exits, but it did not produce positive out-of-sample return.
+
+\subsection{One4All single shared model}
+
+The One4All family used one shared model for all ten pairs.  A typical model consumed a lookback tensor
+\[
+X_t \in \mathbb{R}^{L \times F},
+\]
+where \(L\) is the lookback window and \(F\) contains cross-pair OHLCV and indicator features.  The current LSTM implementation applies layer normalization, a feed-forward projection, an LSTM stack, mean-pooling plus last hidden state pooling, residual FFN blocks, and multiple heads:
+\[
+z_t = \mathrm{FFN}\left([\mathrm{LSTM}_{\mathrm{last}}(X_t), \mathrm{mean}(\mathrm{LSTM}(X_t))]\right).
+\]
+Heads include per-pair entry/min probabilities, per-pair sell30 probabilities, expected peak, expected realized net, tail-loss probability, market confidence, and best-pair logits.
+
+The final LSTM outcome-head architecture used in the 30-day holdout had hidden size 128, three LSTM layers, residual FFN width 192, four residual FFN blocks, dropout 0.25, batch size 256, AdamW learning rate \(4.5\times 10^{-4}\), and four epochs.  Training was capped at 50,000 sequences with a balanced positive/negative sampler.  The local balanced sampler was important: an earlier reused cap could select only positive market rows when positives exceeded the cap, creating a model that had seen too few no-trade examples.  The loss combined binary cross-entropy heads and smooth-\(L_1\) regression heads:
+\[
+\mathcal{L}
+= \lambda_{\min}\mathcal{L}_{\min}
++ \lambda_{30}\mathcal{L}_{30}
++ \lambda_{\mathrm{tail}}\mathcal{L}_{\mathrm{tail}}
++ \lambda_m\mathcal{L}_{m}
++ \lambda_p\mathcal{L}_{\mathrm{pair}}
++ \lambda_{\mathrm{peak}}\mathcal{L}_{\mathrm{peak}}
++ \lambda_{\mathrm{net}}\mathcal{L}_{\mathrm{net}}.
+\]
+For the final after-min holdout run, the main weights were \(\lambda_{\min}=0.30\), \(\lambda_{30}=1.25\), \(\lambda_{\mathrm{net}}=0.80\), \(\lambda_{\mathrm{tail}}=1.60\), \(\lambda_{\mathrm{pair}}=0.60\), \(\lambda_m=0.70\), \(\lambda_{\mathrm{peak}}=0.15\), and best-peak weight 0.10.  The tail loss was deliberately emphasized because prior experiments showed that high win rate was not enough when timeout losses were large.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{one4all_lstm_architecture.pdf}
+  \caption{One4All LSTM architecture used for the latest after-min and sell30-outcome experiments.  One shared sequence representation emits all pair-specific and market-level heads.}
+  \label{fig:one4allarch}
+\end{figure}
+
+Multiple target definitions were tested:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Min/max labels:} whether the current timestamp was a local dip/minimum and whether each pair later reached a modeled max.
+  \item \textbf{False-min/false-max heads:} staged retraining where initial model outputs were added as features or targets to learn bad predicted points.
+  \item \textbf{First-touch labels:} whether a paper entry could hit +30 bps net before timeout or stop.
+  \item \textbf{After-min labels:} entries after the exact low, avoiding the impossible requirement of buying exactly at the minimum.
+  \item \textbf{Outcome heads:} expected realized net bps and tail-loss probability.
+  \item \textbf{Sell30-outcome labels:} a direct barrier target for whether any selected pair could sell +30 bps within the next four hours.
+\end{itemize}
+
+The best validation pocket in this branch was the after-min outcome-head risk-strong profile, with +1478.30 bps over 63 fills.  The same family could not meet a two-trades-per-day design constraint while remaining positive.  High-coverage profiles remained negative, and the 30-day holdout rejected the branch.
+
+\subsection{Deep-learning architecture variants}
+
+The study tested recurrent, convolutional, transformer, and hybrid sequence models.  LSTMs are natural candidates for financial sequences \citep{hochreiter1997lstm,fischerkrauss2018deep}, but the experiments showed that target definition and validation protocol mattered more than architecture novelty.  Transformer models improved some pair-max AUCs but did not improve trade selection.  A causal 1D CNN found small high-win pockets but was too sparse.  Robust FFN+LSTM and stop-heavy variants reduced certain losses but remained negative.  Table~\ref{tab:dl} summarizes the main deep-learning results.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Selected deep-learning results.  Positive validation pockets did not imply deployable strategies.}
+  \label{tab:dl}
+  \resizebox{\textwidth}{!}{\input{tables/dl_results.tex}}
+\end{table}
+
+Figure~\ref{fig:dlresults} visualizes the same pattern: the best validation bars came from sparse or tuned profiles, while the frozen 30-day holdout variants were negative.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{dl_family_results.pdf}
+  \caption{Deep-learning outcomes across LSTM, CNN, Transformer, FFN+LSTM, and holdout variants.  The holdout results are materially worse than the tuned validation pockets.}
+  \label{fig:dlresults}
+\end{figure}
+
+\subsection{Slow regime rotation}
+
+After repeated intraday failures, a slower spot-only regime-rotation baseline was tested.  The core rule was simple: if the prior equal-weight market return was positive, select the prior-period winner for the next monthly holding window; otherwise, abstain.  This connects to the long literature on momentum \citep{jegadeesh1993returns,moskowitz2012time}, though this implementation is a research artifact rather than an investment recommendation.
+
+Unlike the 5-minute entry models, monthly rotation was positive in multiple causal tests.  A simple monthly momentum baseline returned +132109.23 bps over 13 trades in the available local sample.  A causal calibration-six selector returned +76884.02 bps over 9 trades, and generalized 27-month/15-minute rotation returned +49662.14 bps over 10 trades.  These results are far less frequent and remain concentrated, but they were more robust than the high-frequency strategy families.
+
+\section{Training and Calibration Methodology}
+
+\subsection{Single-shot supervised training}
+
+The earliest deep-learning controls used a single chronological train/validation split.  For example, a One4All LSTM trained on the latest 12 months and validated on the latest 3 months used a 72-bar lookback, two LSTM layers, hidden size 64, FFN width 128, three residual FFN blocks, focal loss for rare-positive buy labels, and balanced sequence caps.  This produced the best early One4All validation result, +1320.39 bps over 41 fills, but it was validation-tuned because the acceptance thresholds were selected on the same validation interval.
+
+Single-shot training was useful for model comparison.  It established that the LSTM was stronger than the tested Transformer variants for paper trade selection, even when the Transformer improved some label AUCs.  It also showed that a causal 1D CNN could find very sparse high-win pockets, suggesting that local temporal motifs existed but did not scale to high coverage.
+
+\subsection{Staged continuous training}
+
+The staged One4All protocol was designed to approximate a production retraining cadence without using future data.  It consisted of:
+\begin{enumerate}[leftmargin=*]
+  \item old-history pretraining to learn broad representations;
+  \item recent one-year fine-tuning before validation began;
+  \item rolling three- or four-month refreshes before each validation block;
+  \item frozen evaluation on the next unseen 15-day block;
+  \item repeated forward movement through the latest 90 days.
+\end{enumerate}
+This lifecycle was methodologically conservative but empirically negative.  The practical staged run lost -1762.66 bps over 191 fills with 94 wins / 97 losses.  Target-safe max labels slightly improved win rate but worsened return.  Removing old-history pretraining made the result worse, so stale long-history pretraining was not the main cause.
+
+\subsection{Weekly two-week retraining}
+
+The weekly harness trained fresh short-window outcome heads on the previous two weeks and evaluated the next week.  Fixed gates were often weak or negative, while retrospective threshold grids showed that some signal existed.  This led to causal threshold selection: choose thresholds on prior week(s), freeze them, and evaluate the next unseen week.  The weekly two-week causal threshold v1 produced +1394.51 bps over 68 fills, while the two-fold calibration version produced +955.49 bps over 65 fills.  These were among the cleaner intraday positive results, but they were still sparse and did not overturn the broader high-frequency instability.
+
+\subsection{Thirty-day holdout calibration}
+
+The final One4All holdout protocol was the strictest intraday test.  The model trained only on the 12 months before calibration.  The immediately preceding 3 months were used to choose rank columns, top-\(N\) coverage, stops, target multipliers, and score thresholds.  The selected profiles were then applied frozen to the latest 30 days.
+
+The calibration sweep considered ranking signals such as selected-pair score, outcome-quality score, precision-stack score, sell/expected-tail score, expected-tail utility, predicted expected net bps, and predicted sell30 probability.  It varied top-\(N\) coverage, stop losses from 60 bps through 180 bps plus no-stop diagnostics, and fixed +30 bps or predicted-peak target modes.  The promotion rule required positive holdout return, at least 60 trades in 30 days, and wins greater than losses.
+
+This protocol rejected both tested target modes.  The after-min model's primary calibration-selected profile lost -784.88 bps on holdout, and the only high-coverage after-min profile reaching 60 trades lost -3389.87 bps.  The sell30-outcome variant lost -2135.32 bps.  The failure was therefore not a simple missing-threshold problem.
+
+\section{Validation Protocols}
+
+The evaluation gradually moved from validation-tuned experiments to more causal protocols:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Single validation slice:} train on prior history and optimize thresholds on the latest validation period.  This found many positive pockets but is highly vulnerable to overfit.
+  \item \textbf{Frozen walk-forward folds:} train or tune on past folds, then evaluate the next unseen fold.
+  \item \textbf{Weekly two-week retraining:} train on recent two-week windows and evaluate the next week.
+  \item \textbf{Causal threshold selection:} choose thresholds using previous folds, freeze, then evaluate unseen data.
+  \item \textbf{Latest 30-day holdout:} train on the 12 months before calibration, select profiles on the immediately preceding 3 months, then apply frozen profiles to the latest 30 days available locally.
+\end{enumerate}
+
+The final holdout split was:
+\begin{itemize}[leftmargin=*]
+  \item training: 2025-02-21 18:15 UTC to 2026-02-22 00:15 UTC;
+  \item calibration: 2026-02-22 00:15 UTC to 2026-05-24 07:45 UTC;
+  \item holdout: 2026-05-24 07:45 UTC to 2026-06-23 07:45 UTC.
+\end{itemize}
+The 30-day holdout was never used to select thresholds, rank columns, stops, target multipliers, or top-\(N\) coverage.
+
+\section{Results}
+
+Table~\ref{tab:selected} collects representative strategy-family outcomes.  It deliberately includes failures because those failures shaped the final decision.  The table separates validation-tuned pockets from walk-forward, out-of-sample, and holdout evidence.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Representative results across strategy families.  Returns are paper-simulator basis points, not live trading results.}
+  \label{tab:selected}
+  \resizebox{\textwidth}{!}{\input{tables/selected_results.tex}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{strategy_return_fill_scatter.pdf}
+  \caption{Return/fill frontier across selected strategy families.  The large positive slow-rotation returns use a symlog axis; they should be interpreted as a different low-frequency regime from the intraday models.}
+  \label{fig:frontier}
+\end{figure}
+
+The broad empirical pattern is:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Validation-tuned intraday strategies can look very strong.}  All4One min-loss and market-breadth-blacklist profiles produced high validation returns.
+  \item \textbf{Frozen intraday strategies usually failed.}  Frozen All4One, prior-window breadth validation, staged One4All, and the latest 30-day holdout were negative.
+  \item \textbf{Sparse precision pockets exist.}  One4All and CNN branches found occasional high-win pockets, but too few for the two-trades-per-day objective.
+  \item \textbf{High trade count amplified weak labels.}  Attempts to force frequency produced more losses or larger realized drawdowns.
+  \item \textbf{Slow rotation was the most robust research baseline.}  It was not an intraday solution, but it survived causal selection better than the 5-minute entry models.
+\end{itemize}
+
+\section{Detailed Holdout Failure Analysis}
+
+The most diagnostic experiment was the final 12m/3m/30d holdout runner.  It was added specifically because earlier after-min outcome heads had found a positive sparse validation pocket.  Before the full run, the runner revealed a training-sampling bug: the reused position cap could select only positive market rows when positives were plentiful.  This was fixed with a local balanced sampler that retained negative/no-trade examples.
+
+After the fix, the after-min model still failed.  Its calibration metrics looked reasonable: market AUC 0.768, pair sell30 AUC 0.756, and tail AUC 0.738.  On holdout, these fell to 0.337, 0.362, and 0.393 respectively.  Actual after-min precision among accepted candidates fell from 46.2\% in calibration to 7.8\% in holdout.  The calibrated primary profile produced 8 holdout trades, 1 win / 7 losses, and -784.88 bps.  A high-coverage profile that reached 60 holdout trades produced 24 wins / 36 losses and -3389.87 bps.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{holdout_diagnostic_collapse.pdf}
+  \caption{Calibration-to-holdout collapse in the after-min One4All LSTM.  The apparent calibration signal did not survive the unseen 30-day period.}
+  \label{fig:holdoutcollapse}
+\end{figure}
+
+A second variant trained directly on sell30-outcome labels.  This was motivated by the observation that exact minima are difficult targets and barrier events are more directly related to trading.  However, the sell30-outcome model also failed: its primary profile lost -2135.32 bps over 34 fills with 12 wins / 22 losses.  Although the holdout candidate universe had high raw +30 bps touch precision, the losing misses were large.
+
+Figure~\ref{fig:lossasymmetry} shows the loss asymmetry.  In the after-min holdout candidate universe, many rows touched the +30 bps target, but timeout-close misses averaged approximately -192.9 bps.  A binary target that rewards +30 bps touch does not adequately control the magnitude of adverse timeout outcomes.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{loss_asymmetry.pdf}
+  \caption{Loss asymmetry in the 30-day holdout candidate universe.  High +30 bps touch precision was insufficient because timeout misses were much larger than wins.}
+  \label{fig:lossasymmetry}
+\end{figure}
+
+\section{Positive Empirical Findings}
+
+\subsection{Research controls and evidence discipline}
+
+The most durable success was procedural.  The study preserved negative results, separated validation pockets from causal evidence, and kept failures in the evidence set.  This prevented repeated rediscovery of the same overfit.  The final holdout runner also improved training by using balanced sampling instead of a positive-only cap.
+
+\subsection{Predictable target diagnostics}
+
+Outcome-target scans showed that some targets were more learnable than exact local extrema.  Stop-risk, realized volatility, high-MFE, and broad range variables produced stronger diagnostics than exact min/max timing.  This agrees with the practical machine-learning principle that targets should match tradeable outcomes rather than visually obvious but untradeable extrema \citep{lopezdeprado2018afml}.
+
+\subsection{Sparse precision pockets}
+
+Several model families could find sparse profitable or high-win pockets: One4All single-train LSTM, after-min outcome-head sparse profiles, 1D CNN high-win variants, and high-win rescue modes.  These pockets are useful evidence that the features contain some signal, but they were not sufficiently stable or frequent for the two-trades-per-day design constraint.
+
+\subsection{Slow regime rotation}
+
+Monthly regime rotation was the strongest research direction.  It trades far less often, but it benefits from larger signal-to-noise ratio and lower fee drag.  Figure~\ref{fig:rotation} plots the paper equity paths for three rotation variants.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{regime_rotation_equity.pdf}
+  \caption{Paper equity paths for slow regime-rotation baselines.  These low-frequency policies were more robust than the high-frequency 5-minute entry models, but remain sparse and concentrated.}
+  \label{fig:rotation}
+\end{figure}
+
+\section{Failure Modes}
+
+\subsection{Exact minima and maxima}
+
+The exact min/max framing repeatedly failed.  It was tempting because it matched the initial trading hypothesis: buy the pair near a minimum and sell it near the next maximum.  In practice, local extrema were noisy, unstable, and often untradeable.  False-min/false-max retraining improved some sparse precision pockets but did not produce a high-coverage positive strategy.
+
+\subsection{High-frequency two-trades-per-day requirement}
+
+The two-trades-per-day requirement was especially costly.  Sparse profiles could sometimes be positive; high-coverage profiles were generally negative.  In the final holdout, the only after-min profile reaching 60 trades lost -3389.87 bps.  Earlier widened and bad-entry retrains similarly produced more trades but more losses than wins.
+
+\subsection{Validation-tuned blacklists}
+
+The market-breadth blacklist was a useful diagnostic but did not validate backward.  It reduced loss and stop count in the previous-window test, but still lost money.  This is a classic example of a rule that may capture a real regime feature but still overfit its threshold and symbol context.
+
+\subsection{Architecture swaps without target repair}
+
+Transformer, CNN, TCN, and robust FFN+LSTM variants did not solve the core problem.  Some improved label AUCs or sparse precision, but the paper simulator exposed poor trade translation.  The failure was not primarily lack of network capacity; it was target/exit mismatch, loss-tail asymmetry, and non-stationarity.
+
+\section{Limitations}
+
+This paper does not claim statistical significance under a fully formal multiple-testing correction.  The result set itself demonstrates extensive search, which is why the paper emphasizes frozen chronological failures over validation-tuned returns.  Candle-level backtests cannot model order-book queue position, live spread, missed fills, latency, or exchange failure modes.  Asset-eligibility screening is mechanical and should not be interpreted as a legal, religious, or investment judgment.  Finally, the slow rotation results are concentrated and sparse; they are not sufficient evidence for deployment.
+
+\section{Reproducibility Artifacts}
+
+The study can be reproduced from the accompanying repository artifacts.  Raw candles are public Binance Spot OHLCV data; where redistribution is inconvenient, the exact symbol universe and chronological splits above are sufficient to reconstruct the final holdout dataset from public kline downloads.  Generated figures and tables are produced by \path{latex-publication/scripts/generate_publication_assets.py}.  Key relative artifacts include:
+\begin{itemize}[leftmargin=*]
+  \item \path{docs/experiences/strategy-research-results.md}
+  \item \path{docs/experiences/one4all-30d-holdout-calibration-2026-06-29.md}
+  \item \path{docs/research/all4one-actual-experiments-results-2026-06-26.md}
+  \item \path{docs/research/all4one-market-breadth-blacklist-winning-strategy-2026-06-27.md}
+  \item \path{scripts/run_one4all_30d_holdout_calibrated.py}
+  \item \path{labs/results/one4all_30d_holdout_calibrated_20260629/summary.json}
+  \item \path{labs/results/one4all_30d_holdout_outcome_label_calibrated_20260629/summary.json}
+  \item \path{labs/results/regime_rotation_causal_selection_20260627/cal6_v1/summary.json}
+\end{itemize}
+
+\section{Conclusion}
+
+The study did not find a deployable high-frequency intraday LSTM strategy.  It found signals, and some validation pockets were positive, but the decisive chronological tests failed.  The strongest diagnosis is that exact min/max and after-min timing are less predictable than broader outcome and regime variables; binary +30 bps touch labels are insufficient because losses are asymmetric; and forcing trade frequency converts sparse signal into negative expectancy.  Under the tested assumptions, the appropriate policy conclusion is abstention.
+
+Future work should move away from additional threshold sweeps over local extrema.  More defensible targets would model executed-policy distributions directly: probability of target-before-timeout, timeout severity, expected net, lower-tail quantiles, and calibrated uncertainty on every potential entry.  In parallel, the slow regime-rotation family deserves more careful causal stress testing because it currently represents the most robust baseline in this evidence set.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

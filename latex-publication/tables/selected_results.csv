@@ -1,0 +1,23 @@
+strategy,family,validation,return_bps,fills,wins,losses,win_rate
+Cross-pair volume optimizer,Classical,retrospective,679.19,75,63,12,0.84
+15m dip-peak ML,Tabular ML,validation,950.87,19,15,4,0.7894736842105263
+All4One min-loss local refine,Tabular ML,validation-tuned,6294.39,82,60,22,0.7317073170731707
+Frozen All4One walk-forward,Tabular ML,walk-forward,-4258.84,252,119,133,0.4722222222222222
+TCN acceptance,Deep learning,fold validation,-1612.25,83,37,46,0.4457831325301205
+CNN+LSTM turn focus,Deep learning,fold validation,93.86,64,36,28,0.5625
+Robust FFN+LSTM,Deep learning,fold validation,-934.42,78,43,35,0.5512820512820513
+CNN failure blocker,Deep learning,validation-tuned,195.14,60,34,26,0.5666666666666667
+High-win rescue,Deep learning,validation-tuned,1203.85,24,17,7,0.7083333333333334
+High-frequency timestamp mode,Deep learning,walk-forward,-5995.1,563,351,212,0.6234458259325044
+Weekly 2w causal threshold,Deep learning,causal folds,1394.51,68,39,29,0.5735294117647058
+One4All single-train LSTM,One4All,validation-tuned,1320.39,41,26,15,0.6341463414634146
+One4All staged continuous,One4All,walk-forward,-1762.66,191,94,97,0.49214659685863876
+One4All false-minmax compromise,One4All,validation-tuned,994.14,13,11,2,0.8461538461538461
+One4All after-min outcome sparse,One4All,validation-tuned,1478.3,63,33,30,0.5238095238095238
+One4All 30d after-min holdout,One4All,holdout,-784.88,8,1,7,0.125
+One4All 30d high-coverage holdout,One4All,holdout,-3389.87,60,24,36,0.4
+All4One market-breadth blacklist,Cascade,validation-tuned,3828.8,87,60,27,0.6896551724137931
+Market-breadth previous-window,Cascade,out-of-sample,-1426.11,31,10,21,0.3225806451612903
+Monthly regime momentum,Regime rotation,causal/simple,132109.23,13,8,5,0.6153846153846154
+Causal monthly rotation cal6,Regime rotation,causal,76884.02,9,6,3,0.6666666666666666
+Generalized 27m/15m rotation,Regime rotation,causal,49662.14,10,7,3,0.7

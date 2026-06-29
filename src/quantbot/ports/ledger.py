@@ -1,0 +1,6 @@
+from __future__ import annotations
+from typing import Any, Protocol
+
+class LedgerPort(Protocol):
+    def append_json(self, table: str, record_id: str, payload: dict[str, Any]) -> None: ...
+    def latest(self, table: str, limit: int = 10) -> list[dict[str, Any]]: ...
