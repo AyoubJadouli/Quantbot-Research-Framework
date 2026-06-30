@@ -20,6 +20,7 @@
 
 \graphicspath{{figures/}}
 \newcommand{\bps}{\mathrm{bps}}
+\newcommand{\repositoryurl}{\href{https://github.com/AyoubJadouli/Quantbot-Research-Framework}{public GitHub repository}}
 
 \hypersetup{
   pdftitle={Failure Modes of Intraday Crypto Trading Models Under Chronological Validation},
@@ -61,7 +62,7 @@ This study sits between three literatures.  The first is market efficiency and m
 
 The second literature is financial machine learning.  LSTMs, convolutional networks, transformers, and other deep sequence models have been applied to equity and limit-order-book prediction \citep{hochreiter1997lstm,fischerkrauss2018deep,bao2017deep,sirignano2019universal,zhang2019deeplob,sezer2020financial,vaswani2017attention}, and broader asset-pricing work shows that nonlinear models can extract useful signals in large panels \citep{gu2020empirical}.  However, predictive accuracy on a label is not equivalent to a positive trading rule after costs and path-dependent exits.  Probability calibration and proper scoring are therefore relevant when model outputs are used as abstention gates \citep{gneiting2007strictly,guo2017calibration}.
 
-The third literature concerns data snooping and backtest overfitting.  Threshold search, repeated target redesign, and multiple strategy families create many degrees of freedom.  This paper therefore follows the spirit of bootstrap/reality-check, superior-predictive-ability, and backtest-overfitting warnings \citep{sullivan1999datasnooping,white2000reality,hansen2005spa,bailey2014backtest,lopezdeprado2018afml}: validation pockets are treated as hypotheses, not evidence of a deployable policy, until they survive frozen chronological tests.
+The third literature concerns data snooping and backtest overfitting.  Threshold search, repeated target redesign, and multiple strategy families create many degrees of freedom.  This paper therefore follows the spirit of technical-trading-rule tests, bootstrap/reality-check, superior-predictive-ability, deflated-performance, and factor-multiple-testing warnings \citep{brock1992simple,sullivan1999datasnooping,white2000reality,hansen2005spa,bailey2014deflatedsharpe,bailey2014backtest,harvey2016crosssection,lopezdeprado2018afml}: validation pockets are treated as hypotheses, not evidence of a deployable policy, until they survive frozen chronological tests.  The reporting style also follows modern reproducibility guidance for machine-learning research \citep{pineau2021improving}; the public code artifact is cited as part of the empirical record \citep{quantbot2026repo}.
 
 \section{Experimental Design and Safety Boundary}
 
@@ -178,7 +179,7 @@ z_t = \mathrm{FFN}\left([\mathrm{LSTM}_{\mathrm{last}}(X_t), \mathrm{mean}(\math
 \]
 Heads include per-pair entry/min probabilities, per-pair sell30 probabilities, expected peak, expected realized net, tail-loss probability, market confidence, and best-pair logits.
 
-The final LSTM outcome-head architecture used in the 30-day holdout had hidden size 128, three LSTM layers, residual FFN width 192, four residual FFN blocks, dropout 0.25, batch size 256, AdamW learning rate \(4.5\times 10^{-4}\), and four epochs.  Training was capped at 50,000 sequences with a balanced positive/negative sampler.  The local balanced sampler was important: an earlier reused cap could select only positive market rows when positives exceeded the cap, creating a model that had seen too few no-trade examples.  The loss combined binary cross-entropy heads and smooth-\(L_1\) regression heads:
+The final LSTM outcome-head architecture used in the 30-day holdout had hidden size 128, three LSTM layers, residual FFN width 192, four residual FFN blocks, dropout 0.25, batch size 256, AdamW learning rate \(4.5\times 10^{-4}\), and four epochs.  Layer normalization, dropout, residual blocks, Adam, and decoupled weight decay are standard stabilizers for deep sequence training and regularization \citep{ba2016layernorm,srivastava2014dropout,he2016resnet,kingma2015adam,loshchilov2019decoupled}; their use here is therefore not a claimed novelty.  Training was capped at 50,000 sequences with a balanced positive/negative sampler.  The local balanced sampler was important: an earlier reused cap could select only positive market rows when positives exceeded the cap, creating a model that had seen too few no-trade examples.  The loss combined binary cross-entropy heads and smooth-\(L_1\) regression heads:
 \[
 \mathcal{L}
 = \lambda_{\min}\mathcal{L}_{\min}
@@ -212,7 +213,7 @@ The best validation pocket in this branch was the after-min outcome-head risk-st
 
 \subsection{Deep-learning architecture variants}
 
-The study tested recurrent, convolutional, transformer, and hybrid sequence models.  LSTMs are natural candidates for financial sequences \citep{hochreiter1997lstm,fischerkrauss2018deep}, but the experiments showed that target definition and validation protocol mattered more than architecture novelty.  Transformer models improved some pair-max AUCs but did not improve trade selection.  A causal 1D CNN found small high-win pockets but was too sparse.  Robust FFN+LSTM and stop-heavy variants reduced certain losses but remained negative.  Table~\ref{tab:dl} summarizes the main deep-learning results.
+The study tested recurrent, convolutional, transformer, and hybrid sequence models.  LSTMs are natural candidates for financial sequences \citep{hochreiter1997lstm,fischerkrauss2018deep}, and recent surveys emphasize that deep time-series models must be judged by the target, horizon, loss, and deployment protocol rather than by architecture name alone \citep{sezer2020financial,lim2021timeseries}.  The experiments here showed the same pattern: target definition and validation protocol mattered more than architecture novelty.  Transformer models improved some pair-max AUCs but did not improve trade selection.  A causal 1D CNN found small high-win pockets but was too sparse.  Robust FFN+LSTM and stop-heavy variants reduced certain losses but remained negative.  Table~\ref{tab:dl} summarizes the main deep-learning results.
 
 \begin{table}[htbp]
   \centering
@@ -385,9 +386,11 @@ Transformer, CNN, TCN, and robust FFN+LSTM variants did not solve the core probl
 
 This paper does not claim statistical significance under a fully formal multiple-testing correction.  The result set itself demonstrates extensive search, which is why the paper emphasizes frozen chronological failures over validation-tuned returns.  Candle-level backtests cannot model order-book queue position, live spread, missed fills, latency, or exchange failure modes.  Asset-eligibility screening is mechanical and should not be interpreted as a legal, religious, or investment judgment.  Finally, the slow rotation results are concentrated and sparse; they are not sufficient evidence for deployment.
 
-\section{Reproducibility Artifacts}
+\section{Code and Reproducibility Artifacts}
 
-The study can be reproduced from the accompanying repository artifacts.  Raw candles are public Binance Spot OHLCV data; where redistribution is inconvenient, the exact symbol universe and chronological splits above are sufficient to reconstruct the final holdout dataset from public kline downloads.  Generated figures and tables are produced by \path{latex-publication/scripts/generate_publication_assets.py}.  Key relative artifacts include:
+The public research repository is available as a \repositoryurl{} \citep{quantbot2026repo}.  It contains the paper source, simulator code, research scripts, safety documentation, experience-memory notes, tests, and generated publication figures.  Following machine-learning reproducibility guidance \citep{pineau2021improving}, the repository records negative results and frozen chronological protocols rather than only the best validation runs.  It also treats operational boundaries as part of the artifact: raw candles, model checkpoints, private configuration, local portfolios, and secrets are intentionally excluded, which reduces leakage risk and aligns with warnings about hidden technical debt in machine-learning systems \citep{sculley2015technicaldebt}.
+
+Raw candles are public Binance Spot OHLCV data; where redistribution is inconvenient, the exact symbol universe and chronological splits above are sufficient to reconstruct the final holdout dataset from public kline downloads.  Generated figures and tables are produced by the publication asset script in \path{latex-publication/scripts/}.  Key relative artifacts include:
 \begin{itemize}[leftmargin=*]
   \item \path{docs/experiences/strategy-research-results.md}
   \item \path{docs/experiences/one4all-30d-holdout-calibration-2026-06-29.md}
