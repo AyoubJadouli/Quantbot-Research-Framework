@@ -1,0 +1,147 @@
+campaign_id: low_anchor_momentum_limit_backtest_v1
+mode: research_only_no_orders
+results_dir: labs/results/low-anchor-momentum
+
+safety:
+  research_only: true
+  paper_only: true
+  deployment_ready: false
+  trade_authorized: false
+  default_action: NO_TRADE
+  operational_action: NO_TRADE
+  no_mainnet_order_path: true
+  local_archives_only: true
+
+archive:
+  root: data/raw/overwiner-15m-1m
+  source: official_binance_spot_public_archive
+  interval: 1m
+  monthly_first: "2025-03"
+  monthly_last: "2026-05"
+  daily_first: "2026-06-01"
+  daily_last: "2026-06-30"
+  expected_monthly_files_per_symbol: 15
+  expected_daily_files_per_symbol: 30
+  expected_total_files: 450
+
+symbols:
+  - BTCUSDT
+  - ETHUSDT
+  - SOLUSDT
+  - XRPUSDT
+  - BNBUSDT
+  - DOGEUSDT
+  - SHIBUSDT
+  - ADAUSDT
+  - AVAXUSDT
+  - TRXUSDT
+
+window:
+  history_start: "2025-03-01T00:00:00Z"
+  trade_start: "2025-04-01T00:00:00Z"
+  trade_end_exclusive: "2026-07-01T00:00:00Z"
+  expected_history_rows: 44640
+  expected_trade_rows: 656640
+  expected_total_rows: 701280
+  expected_calendar_months: 15
+
+strategy:
+  return_lookback_minutes: 120
+  strict_return_threshold: 0.005
+  low_lookback_minutes: 60
+  pending_bars: 30
+  pending_active_first_bar: 1
+  pending_active_last_bar: 30
+  cancel_at_close_offset_bars: 30
+  cancel_close_can_resignal: true
+  target_gross_bps: 40.0
+  dynamic_activation_bps: 40.0
+  dynamic_trail_bps: 20.0
+  dynamic_fill_bar_close_can_arm: true
+  dynamic_completed_close_affects_next_bar_only: true
+  base_round_trip_cost_bps: 21.0
+  additional_stress_bps: 10.0
+  one_global_capital_slot: true
+  signal_pair_tie_break: lowest_pair_index
+  same_bar_entry_exit_forbidden: true
+  exit_first_bar_after_fill: 1
+  three_hour_timeout_offset_from_fill: 179
+  three_minute_timeout_offset_from_fill: 2
+  target_or_stop_precedes_timeout_close: true
+  fixed_exit_gap_fill: target_not_open
+  exit_close_can_resignal: true
+  common_signal_tail_cutoff_bars: 209
+  require_full_pending_and_hold_tail: true
+  attribution_timestamp: exit_bar_open_utc_time
+  effective_event_timestamp_is_diagnostic_only: true
+  effective_gap_timestamp: exit_bar_open
+  effective_touch_or_timeout_timestamp: exit_bar_open_plus_one_minute
+
+profiles:
+  - name: primary_above_low_fixed_3h
+    entry_offset_bps: 20.0
+    entry_trade_through_bps: 0.0
+    exit_mode: fixed_target
+    exit_trade_through_bps: 0.0
+    maximum_hold_minutes: 180
+  - name: above_low_dynamic_trail_3h
+    entry_offset_bps: 20.0
+    entry_trade_through_bps: 0.0
+    exit_mode: dynamic_trail
+    exit_trade_through_bps: 0.0
+    maximum_hold_minutes: 180
+  - name: above_low_fixed_3m
+    entry_offset_bps: 20.0
+    entry_trade_through_bps: 0.0
+    exit_mode: fixed_target
+    exit_trade_through_bps: 0.0
+    maximum_hold_minutes: 3
+  - name: below_low_fixed_3h
+    entry_offset_bps: -20.0
+    entry_trade_through_bps: 0.0
+    exit_mode: fixed_target
+    exit_trade_through_bps: 0.0
+    maximum_hold_minutes: 180
+  - name: above_low_trade_through_3h
+    entry_offset_bps: 20.0
+    entry_trade_through_bps: 1.0
+    exit_mode: fixed_target
+    exit_trade_through_bps: 1.0
+    maximum_hold_minutes: 180
+
+gate:
+  minimum_completed_trades: 100
+  minimum_base_compounded_return_bps: 0.0
+  minimum_stressed_compounded_return_bps: 0.0
+  bootstrap_resamples: 10000
+  bootstrap_seed: 20260782
+  bootstrap_confidence: 0.998
+  bootstrap_lower_mean_bps: 0.0
+  bootstrap_cluster: exit_bar_open_utc_day
+  bootstrap_include_zero_trade_days: true
+  bootstrap_statistic: equal_weight_mean_daily_stressed_log_growth
+  minimum_positive_stressed_months: 12
+  expected_months: 15
+  blocks:
+    - name: apr_aug_2025
+      start: "2025-04-01T00:00:00Z"
+      end_exclusive: "2025-09-01T00:00:00Z"
+    - name: sep_2025_jan_2026
+      start: "2025-09-01T00:00:00Z"
+      end_exclusive: "2026-02-01T00:00:00Z"
+    - name: feb_jun_2026
+      start: "2026-02-01T00:00:00Z"
+      end_exclusive: "2026-07-01T00:00:00Z"
+  maximum_drawdown_bps: 1000.0
+  maximum_symbol_trade_share: 0.40
+
+runtime:
+  parser_workers: 1
+
+reporting:
+  persist_attempts_csv: true
+  persist_trades_csv: true
+  persist_daily_csv: true
+  persist_monthly_csv: true
+  persist_profiles_csv: true
+  persist_market_arrays: false

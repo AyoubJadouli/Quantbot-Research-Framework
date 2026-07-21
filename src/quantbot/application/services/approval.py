@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from uuid import uuid4
 
 from quantbot.compliance.policy import ShariaPolicyEngine
@@ -29,8 +29,12 @@ class ApprovalResult:
 def signal_to_intent(signal: SignalProposal, row, config: AppConfig, costs: CostBreakdown) -> OrderIntent | None:
     if signal.abstain or signal.side == SignalSide.HOLD:
         return None
-    price = Decimal(str(row.get("close", 0)))
-    if price <= 0:
+    requested_price = signal.metadata.get("requested_limit_price")
+    try:
+        price = Decimal(str(requested_price if requested_price is not None else row.get("close", 0)))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    if not price.is_finite() or price <= 0:
         return None
     if signal.side == SignalSide.BUY:
         notional = min(config.strategy.order_notional, config.risk.max_order_notional)
@@ -57,7 +61,7 @@ def signal_to_intent(signal: SignalProposal, row, config: AppConfig, costs: Cost
         expected_net_edge_bps=net,
         created_at=signal.timestamp,
         signal_id=signal.features_hash,
-        metadata={"strategy_id": signal.strategy_id, "spot_only": True},
+        metadata={**signal.metadata, "strategy_id": signal.strategy_id, "spot_only": True},
     )
 
 

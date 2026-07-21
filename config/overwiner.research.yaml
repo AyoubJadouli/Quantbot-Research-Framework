@@ -1,0 +1,47 @@
+mode: research_only_no_orders
+strategy_id: overwiner_cross_pair_research_v1
+
+symbols:
+  - BTCUSDT
+  - ETHUSDT
+  - SOLUSDT
+  - XRPUSDT
+  - BNBUSDT
+  - DOGEUSDT
+  - SHIBUSDT
+  - ADAUSDT
+  - AVAXUSDT
+  - TRXUSDT
+
+data:
+  source: official_binance_public_spot_archive
+  interval: 1m
+  warmup_start: "2025-03-01"
+  start: "2025-04-01"
+  end_inclusive: "2026-06-30"
+  cache_dir: data/raw/overwiner-15m-1m
+  dataset_dir: data/processed/overwiner-15m-1m
+
+results:
+  out: labs/results/overwiner-15m-1m
+
+labels:
+  maximum_holding_minutes: 60
+  fixed_exit_minutes: [5, 15, 30, 60]
+  net_target_bps: 30
+  gross_stop_bps: 50
+  minimum_oracle_net_bps: 0
+
+costs:
+  round_trip_cost_bps: 21
+  interpretation: total_completed_buy_and_sell
+  spread_bps: 0
+  slippage_bps: 0
+
+safety:
+  paper_only: true
+  no_mainnet_order_path: true
+  default_action: NO_TRADE
+  exact_winner_is_teacher_only: true
+  require_complete_synchronized_history: true
+  screening_status: needs_scholar_review

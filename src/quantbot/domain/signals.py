@@ -24,3 +24,4 @@ class SignalProposal:
     abstain: bool = False
     abstention_reasons: tuple[str, ...] = field(default_factory=tuple)
     features_hash: str = ""
+    metadata: dict[str, object] = field(default_factory=dict)

@@ -1,0 +1,45 @@
+mode: paper_realtime_regime_rotation
+strategy_id: posthoc_fine_tuned_guarded_monthly_rotation
+paper_only: true
+trade_authorized: false
+
+rest_base: https://data-api.binance.vision
+refresh_seconds: 3600
+history_limit: 1000
+starting_cash_usdt: 100.0
+round_trip_cost_bps: 31.0
+
+state_path: data/runtime/regime-rotation-paper-state.json
+events_path: labs/results/regime-rotation-paper-realtime/events.jsonl
+pause_file: data/runtime/regime-rotation-paper.pause
+
+late_rebalance:
+  allow: true
+  max_late_days: 7
+
+rotation:
+  calibration_windows: 6
+  formation_days_values: [45, 60, 90, 120, 180]
+  top_k_values: [1]
+  market_threshold_bps_values: [-1000.0, -500.0, 0.0, 500.0]
+  min_selected_formation_bps_values: [0.0, 500.0, 1000.0, 2000.0]
+  required_history_days: 365
+  min_calibration_trades: 3
+  selection_round_trip_cost_bps: 20.0
+  max_drawdown_weight: 0.3
+  loss_penalty_bps: 150.0
+  low_trade_penalty_bps: 250.0
+  concentration_limit: 0.45
+  concentration_penalty_bps: 2000.0
+
+symbols:
+  - BTCUSDT
+  - ETHUSDT
+  - SOLUSDT
+  - XRPUSDT
+  - BNBUSDT
+  - DOGEUSDT
+  - SHIBUSDT
+  - ADAUSDT
+  - AVAXUSDT
+  - TRXUSDT

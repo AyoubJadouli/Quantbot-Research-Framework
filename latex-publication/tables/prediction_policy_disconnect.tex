@@ -1,0 +1,11 @@
+\begin{tabular}{llrrrrrr}
+\toprule
+Target / model & Status & AUC & AP & Prev. & Cycles & Mean net & Return \\
+\midrule
+Local minimum / attention CNN-LSTM & validation-selected & 0.729 & 0.043 & 1.42\% & 9 & -19.9 bps & -1.79\% \\
+Local minimum / logistic & post-hoc detector diagnostic & 0.973 & 0.360 & 1.42\% & 15 & -27.2 bps & -4.02\% \\
+Local maximum / attention CNN-LSTM & validation-selected & 0.750 & 0.053 & 1.60\% & 15 & -18.8 bps & -2.80\% \\
+Local maximum / HGB & post-hoc detector diagnostic & 0.969 & 0.288 & 1.60\% & 45 & -39.9 bps & -16.50\% \\
+Daily paired HGB (mean of min/max) & CV-selected adaptation & 0.885 & 0.125 & 2.56\% & 7 & -1460.6 bps & -44.30\% \\
+\bottomrule
+\end{tabular}

@@ -47,7 +47,10 @@ class RiskManager:
             reasons.append("cooldown_after_loss")
         if runtime.orders_used >= self.config.experiment_order_budget:
             reasons.append("experiment_budget_exhausted")
-        if net_edge_bps < self.config.min_expected_net_edge_bps:
+        risk_reducing_exit = (
+            intent.side == OrderSide.SELL and intent.metadata.get("risk_reducing", False) is True
+        )
+        if net_edge_bps < self.config.min_expected_net_edge_bps and not risk_reducing_exit:
             reasons.append("insufficient_expected_net_edge")
         if spread_bps > self.config.spread_blowout_bps:
             reasons.append("spread_blowout")
@@ -71,5 +74,5 @@ class RiskManager:
             reasons.append("sell_exceeds_reconciled_available_inventory")
         approved = not reasons
         return RiskDecision("risk", approved, "approved" if approved else ";".join(reasons), datetime.now(timezone.utc), {
-            "net_edge_bps": str(net_edge_bps), "spread_bps": str(spread_bps), "realized_vol_bps": str(realized_vol_bps), "quote_available": str(quote.defensible_available()), "base_available": str(base.defensible_available())
+            "net_edge_bps": str(net_edge_bps), "spread_bps": str(spread_bps), "realized_vol_bps": str(realized_vol_bps), "quote_available": str(quote.defensible_available()), "base_available": str(base.defensible_available()), "risk_reducing_exit": risk_reducing_exit
         })

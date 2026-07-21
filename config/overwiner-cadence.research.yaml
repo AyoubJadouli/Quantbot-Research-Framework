@@ -1,0 +1,45 @@
+mode: research_only_no_orders
+campaign_id: overwiner_cadence_frontier_v1
+
+inputs:
+  december_predictions: labs/results/overwiner-set-model/full-20260702-v1/predictions-december.npz
+  december_predictions_sha256: 6d662adf15cb5fa39c40f6ad3d8fadf539a4e519503bcca4bd7a56c8f71ab800
+  january_predictions: labs/results/overwiner-set-model/full-20260702-v1/predictions-january.npz
+  january_predictions_sha256: 1a94a1aeea8036a9b5e45e03e79857043663d47afa399e6c1bd4112990e432b1
+  set_target_store: data/processed/overwiner-15m-1m-set-v1
+  set_target_manifest_sha256: 960de42f714c081cbf64184372d834417cf8593cd230ccd8df7289b45be14555
+
+windows:
+  december_first_signal: "2025-12-01T00:00:00"
+  december_last_signal: "2025-12-31T22:51:00"
+  january_first_signal: "2026-01-01T00:00:00"
+  january_last_signal: "2026-01-31T22:51:00"
+
+policy:
+  fixed_opportunity_hurdle: 0.5
+  target_trades_per_utc_day: [1, 2, 4, 8]
+  maximum_exact_thresholds: 5000
+  monotonicity_audit_points: 257
+  extra_round_trip_stress_bps: [5, 10, 20]
+  tie_break: pair_order
+  invalid_execution_policy: abstain_no_fallback
+
+gate:
+  minimum_january_trades: 30
+  minimum_january_compounded_return_bps: 0
+  maximum_january_drawdown_bps: 500
+  maximum_january_symbol_trade_share: 0.50
+  required_extra_stress_bps: 10
+  minimum_required_stress_compounded_return_bps: 0
+
+results_dir: labs/results/overwiner-cadence
+
+safety:
+  research_only: true
+  deployment_ready: false
+  trade_authorized: false
+  operational_action: NO_TRADE
+  no_mainnet_order_path: true
+  december_threshold_uses_counts_only: true
+  january_thresholds_frozen: true
+  february_june_forbidden: true

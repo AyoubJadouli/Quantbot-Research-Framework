@@ -1,0 +1,69 @@
+mode: research_only_no_orders
+campaign_id: overwiner_precision_v2
+
+dataset_dir: data/processed/overwiner-15m-1m
+dataset_provenance_manifest: labs/results/overwiner-15m-1m/data-manifest.json
+results_dir: labs/results/overwiner-precision
+
+splits:
+  inner_validation_start: "2025-12-01T00:00:00"
+  policy_validation_start: "2026-01-01T00:00:00"
+  test_start: "2026-02-01T00:00:00"
+  test_end_exclusive: "2026-07-01T00:00:00"
+  purge_minutes: 60
+
+training:
+  device: cpu
+  torch_threads: 8
+  chunk_length: 2048
+  maximum_epochs: 12
+  epoch_patience: 3
+  minimum_delta: 0.00005
+  gradient_clip: 1.0
+  weight_decay: 0.0001
+  loss:
+    mean_weight: 0.35
+    quantile_weight: 0.45
+    positive_weight: 0.10
+    goal_weight: 0.10
+    target_clip_bps: 500
+
+search:
+  maximum_trials: 1
+  minimum_trials: 1
+  campaign_patience: 1
+  candidates:
+    - {architecture: gru, pair_embedding_size: 8, hidden_size: 48, recurrent_layers: 1, head_size: 64, dropout: 0.10, learning_rate: 0.0010}
+
+final_fit:
+  seeds: [20260710, 20260711, 20260712]
+  realtime_history_length: 4320
+
+policy_grid:
+  horizons_minutes: [5, 15, 30, 60]
+  mean_net_thresholds_bps: [-30, -25, -20, -15, -10, 0]
+  q10_net_thresholds_bps: [-120, -100, -75, -50]
+  p_positive_thresholds: [0.15, 0.25, 0.35, 0.45]
+  p_net_ge_30_thresholds: [0.005, 0.01, 0.05, 0.10]
+  constraints:
+    minimum_trades: 30
+    minimum_total_return_bps: 0
+    maximum_drawdown_bps: 500
+    maximum_brier_score: 0.30
+    maximum_calibration_error: 0.20
+    maximum_symbol_trade_share: 0.50
+    maximum_month_trade_share: 1.00
+    minimum_distinct_months: 1
+  required_fee_stress_bps: 5
+
+reporting:
+  fee_stress_bps: [0, 1, 2, 5, 10, 20]
+  save_predictions: true
+
+safety:
+  paper_only: true
+  deployment_ready: false
+  default_action: NO_TRADE
+  no_mainnet_order_path: true
+  exact_oracle_targets_forbidden_from_training: true
+  locked_test_may_not_repair_model_or_policy: true

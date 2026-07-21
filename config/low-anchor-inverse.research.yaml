@@ -1,0 +1,110 @@
+campaign_id: low_anchor_inverse_weakness_backtest_v1
+mode: research_only_no_orders
+results_dir: labs/results/low-anchor-inverse
+
+safety:
+  research_only: true
+  paper_only: true
+  spot_only: true
+  long_only: true
+  fully_funded: true
+  deployment_ready: false
+  trade_authorized: false
+  default_action: NO_TRADE
+  operational_action: NO_TRADE
+  no_mainnet_order_path: true
+  no_margin: true
+  no_borrowing: true
+  no_derivatives: true
+  no_short_selling: true
+  local_archives_only: true
+
+controlled_base:
+  config_path: config/low-anchor-momentum.research.yaml
+  config_sha256: 2a52dec2184720926a4e89803342c246a8768f1730eee657d67f6e03ad6826f0
+  core_path: src/quantbot/research/low_anchor_momentum.py
+  core_sha256: 871d1e71dd7f4d3616a38467b41fe44af37ae6faa9938b58fcd83a68c6a5460a
+  runner_path: scripts/backtest_low_anchor_momentum.py
+  runner_sha256: 5fd10f01b83fc4ab308fbb8ba7b19f2d7b15ee895239d6b6e471d3f49315a94c
+  full_summary_path: labs/results/low-anchor-momentum/full-20260703-v1/summary.json
+  full_summary_sha256: 690e06adb69f06eb8d2377c3aa7628fff66f2ba933e82869ab3f427964dd3693
+
+archive:
+  root: data/raw/overwiner-15m-1m
+  source: official_binance_spot_public_archive
+  interval: 1m
+  expected_total_files: 450
+
+symbols:
+  - BTCUSDT
+  - ETHUSDT
+  - SOLUSDT
+  - XRPUSDT
+  - BNBUSDT
+  - DOGEUSDT
+  - SHIBUSDT
+  - ADAUSDT
+  - AVAXUSDT
+  - TRXUSDT
+
+window:
+  history_start: "2025-03-01T00:00:00Z"
+  trade_start: "2025-04-01T00:00:00Z"
+  trade_end_exclusive: "2026-07-01T00:00:00Z"
+  expected_history_rows: 44640
+  expected_trade_rows: 656640
+  expected_total_rows: 701280
+  expected_calendar_days: 456
+  expected_calendar_months: 15
+
+inverse_signal:
+  return_lookback_minutes: 120
+  actual_return_threshold_bps: -50.0
+  inverse_ranking_threshold_bps: 50.0
+  eligibility_operator: less_than
+  selector: minimum_actual_120m_return_lowest_pair_tie
+  pair_tie_break: lowest_pair_index
+  persisted_attempt_return: actual_negative_return
+  ranking_transform: negate_actual_120m_return
+  only_controlled_change_from_plan0053: cross_pair_selection_sign
+
+profiles:
+  - primary_above_low_fixed_3h
+  - above_low_dynamic_trail_3h
+  - above_low_fixed_3m
+  - below_low_fixed_3h
+  - above_low_trade_through_3h
+
+economics:
+  base_round_trip_cost_bps: 21.0
+  additional_stress_bps: 10.0
+  one_global_capital_slot: true
+  sequential_compounding: true
+
+gate:
+  minimum_completed_trades: 100
+  minimum_base_compounded_return_bps: 0.0
+  minimum_stressed_compounded_return_bps: 0.0
+  bootstrap_resamples: 10000
+  bootstrap_seed: 20260782
+  bootstrap_confidence: 0.998
+  bootstrap_cluster: exit_bar_open_utc_day
+  bootstrap_include_zero_trade_days: true
+  bootstrap_statistic: equal_weight_mean_daily_stressed_log_growth
+  minimum_positive_stressed_months: 12
+  expected_months: 15
+  require_every_five_month_block_positive: true
+  maximum_drawdown_bps: 1000.0
+  maximum_symbol_trade_share: 0.40
+
+runtime:
+  parser_workers: 1
+
+reporting:
+  persist_attempts_csv: true
+  persist_trades_csv: true
+  persist_daily_csv: true
+  persist_monthly_csv: true
+  persist_profiles_csv: true
+  persist_market_arrays: false
+  literal_short_diagnostic_enabled: false

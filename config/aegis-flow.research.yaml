@@ -1,0 +1,62 @@
+mode: research_only_no_orders
+strategy_id: aegis_flow_adaptive_barrier_research_v1
+
+universe:
+  size: 10
+  symbols: [BTCUSDT, ETHUSDT, SOLUSDT, XRPUSDT, ZECUSDT, TAOUSDT, WLDUSDT, MEGAUSDT, BNBUSDT, REUSDT]
+
+data:
+  source: prospective_l2_replay
+  depth_levels: 20
+  update_interval_ms: 100
+  stale_after_ms: 1000
+  require_contiguous_sequence: true
+  model_features_orderbook_only: true
+  trades_allowed_for_fill_labels_only: true
+
+model:
+  family: deeplob_tcn_competing_risks
+  horizon_hours: 4
+  minimum_entry_fill_probability: "0.55"
+  minimum_take_profit_probability: "0.65"
+  maximum_uncertainty: "0.25"
+  emergency_stop_probability: "0.70"
+  minimum_expected_utility_bps: "2"
+  outputs:
+    - _aegis_p_entry_fill
+    - _aegis_p_take_profit_first
+    - _aegis_p_stop_first
+    - _aegis_p_timeout
+    - _aegis_expected_timeout_bps
+    - _aegis_mfe_q50_bps
+    - _aegis_mae_q95_bps
+    - _aegis_uncertainty
+
+barriers:
+  entry_offset_bps: "20"
+  default_take_profit_bps: "40"
+  minimum_take_profit_bps: "30"
+  maximum_take_profit_bps: "120"
+  default_stop_loss_bps: "35"
+  minimum_stop_loss_bps: "15"
+  maximum_stop_loss_bps: "80"
+  hard_stop_bps: "80"
+  estimated_round_trip_cost_bps: "20"
+  minimum_net_edge_bps: "5"
+  stop_may_tighten_only: true
+
+priority:
+  priority_ticks: 1
+  maximum_priority_concession_bps: "5"
+  require_post_only: true
+  reprice_cooldown_ms: 5000
+  cancel_replace_requires_positive_queue_adjusted_utility: true
+
+safety:
+  paper_only: true
+  default_action: NO_TRADE
+  reject_stale_book: true
+  reject_sequence_gap: true
+  reject_invalid_tick: true
+  reject_invalid_probability_distribution: true
+  no_mainnet_order_path: true

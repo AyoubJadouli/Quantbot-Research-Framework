@@ -1,0 +1,49 @@
+mode: research_only_no_orders
+strategy_id: aegis_flow_adaptive_barrier_research_v1
+
+symbols: [BTCUSDT, ETHUSDT, SOLUSDT, XRPUSDT, ZECUSDT, TAOUSDT, WLDUSDT, MEGAUSDT, BNBUSDT, REUSDT]
+
+rest_base: https://data-api.binance.vision
+stream_base: wss://data-stream.binance.vision
+depth_limit: 20
+refresh_seconds: 5.0
+history_samples: 120
+minimum_history_samples: 24
+starting_cash_usdt: "100.0"
+pending_entry_minutes: 45
+fee_bps_per_side: "10"
+
+strategy:
+  entry_offset_bps: "20"
+  default_take_profit_bps: "50"
+  default_stop_loss_bps: "30"
+  minimum_take_profit_bps: "30"
+  maximum_take_profit_bps: "100"
+  minimum_stop_loss_bps: "20"
+  maximum_stop_loss_bps: "55"
+  hard_stop_bps: "60"
+  estimated_round_trip_cost_bps: "20"
+  minimum_net_edge_bps: "8"
+  minimum_expected_utility_bps: "8"
+  minimum_entry_fill_probability: "0.65"
+  minimum_take_profit_probability: "0.75"
+  maximum_uncertainty: "0.12"
+  emergency_stop_probability: "0.58"
+  maximum_relative_spread_bps: "12"
+  maximum_depth_imbalance_abs: "0.80"
+  priority_ticks: 1
+  maximum_priority_concession_bps: "2"
+  probability_sum_tolerance: "0.02"
+  universe_size: 10
+
+recorder:
+  depth_stream: depth20@100ms
+  include_aggregate_trades_for_labels: true
+  rotation_minutes: 60
+  output_directory: data/raw/aegis-flow-l2
+
+safety:
+  model_mode: shadow_until_checkpoint_exists
+  paper_only: true
+  no_mainnet_order_path: true
+  default_action: NO_TRADE

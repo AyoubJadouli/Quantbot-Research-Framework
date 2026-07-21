@@ -1,0 +1,53 @@
+{
+  "cash_usdt": 100.0,
+  "config_hash": "ae284993ba1a5ebe9e04d4c5e2740ada0d69307d58a8196f777a8858d6ecce39",
+  "holdings": {},
+  "last_decision": {
+    "after_equity_usdt": 100.0,
+    "before_equity_usdt": 100.0,
+    "cash_usdt": 100.0,
+    "chosen": {
+      "formation_days": 0,
+      "market_threshold_bps": 0.0,
+      "metrics": {
+        "calibration_compounded_return_bps": 0.0,
+        "calibration_losses": 0.0,
+        "calibration_max_drawdown_bps": 0.0,
+        "calibration_max_symbol_share": 0.0,
+        "calibration_trades": 0.0,
+        "concentration_penalty_bps": 0.0,
+        "family": "no_trade",
+        "family_complexity_penalty_bps": 0.0,
+        "selection_score": 0.0
+      },
+      "min_selected_formation_bps": 0.0,
+      "top_k": 0
+    },
+    "decision_month": "2026-07",
+    "event_type": "paper_monthly_rebalance",
+    "execution_time": "2026-07-01T00:00:00+00:00",
+    "fee_usdt": 0.0,
+    "fill_source": "latest_observed_close_after_sleep",
+    "late_days": 5,
+    "paper_only": true,
+    "selected_symbols": [],
+    "signal_time": "2026-06-30T00:00:00+00:00",
+    "status": "NO_TRADE",
+    "target_weights": {},
+    "trade_authorized": false,
+    "turnover_usdt": 0.0
+  },
+  "last_equity_usdt": 100.0,
+  "last_error": null,
+  "last_observed_candle_time": "2026-07-06T00:00:00+00:00",
+  "last_tick_at": "2026-07-06T16:55:46.981337+00:00",
+  "processed_months": [
+    "2026-07"
+  ],
+  "realized_fee_usdt": 0.0,
+  "rebalance_count": 1,
+  "started_at": "2026-07-06T11:44:02.236692+00:00",
+  "status": "holding processed month 2026-07",
+  "updated_at": "2026-07-06T16:55:47.011463+00:00",
+  "version": 1
+}

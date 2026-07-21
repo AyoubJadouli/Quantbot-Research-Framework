@@ -1,0 +1,45 @@
+% Sources: config/local-{minima,maxima}-comparison.research.yaml;
+% labs/results/{all4one-1m-july-prospective-20260709,all4one-1m-july-prospective-extension-20260720,
+% local-minima-model-comparison-20260714,local-maxima-model-comparison-20260714,
+% gurgul-paired-daily-extrema-20260714-portable,robust-regime-rotation/consumed-5y-20260705-v3}/summary.json;
+% config/{gurgul-paired-extrema,robust-regime-rotation}.research.yaml;
+% docs/experiences/one4all-30d-holdout-calibration-2026-06-29.md and
+% scripts/run_one4all_30d_holdout_calibrated.py.  Audited 2026-07-20; no numeric fallbacks.
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.14\textwidth}
+  >{\raggedright\arraybackslash}X
+  >{\raggedright\arraybackslash}X
+  >{\raggedright\arraybackslash}X@{}}
+\toprule
+Campaign & Data, target, and support & Fit $\rightarrow$ selection $\rightarrow$ evaluation & Execution, search, comparison, and evidence status \\
+\midrule
+\textbf{Mandatory daily selector}
+& \textbf{Universe/bar:} ten USDT Spot pairs; one-minute OHLCV.  \textbf{Target:} four-hour realized policy outcome with $+100/-150$ gross-bps target/stop or timeout; one ExtraTrees realized-net regressor ranks pairs.  \textbf{Support:} 19 mandatory July cycles (3 wins, 16 losses).
+& \textbf{Fit:} 2025-03-01--2026-06-30.  \textbf{Select:} within-family on 2026-01-01--03-31; April--June was then reused for cross-family freezing after at least 946 enumerated candidates in eight campaign summaries.  \textbf{Evaluate:} 2026-07-01--19; the stored model was reloaded unchanged for July 8--19.
+& \textbf{Policy/cost:} decide after 16:00 UTC completes, enter 16:01 next open, exactly one pair, at most four hours, adverse stop-first same-bar tie; 20/31/51-bps completed-cycle costs (31 primary).  \textbf{Benchmark:} cash/no-trade; no independent asset benchmark in the frozen summary.  \textbf{Status:} artifact-backed prospective failure conditional on extensive predecessor search; \texttt{NO\_TRADE}. \\
+\midrule
+\textbf{Local extrema: minimum / maximum}
+& \textbf{Universe/bar:} BTC, ETH, SOL against USDT; five-minute OHLCV; 48-bar causal lookback.  \textbf{Target:} centered low/high with $b\in\{6,12,24\}$ bars on each side and at least a 40-bps rebound/pullback; $b=24$ selected.  \textbf{Support:} 10,293 held-out rows per direction (146/165 positives); selected policies completed 9/15 cycles.
+& \textbf{Fit:} 2025-03-03--2026-03-31.  \textbf{Select:} 2026-04-01--06-30, with label-horizon purging.  \textbf{Evaluate:} 2026-07-01--12.  July is short and model-specific; July 1--7 had already appeared in unrelated repository research.
+& \textbf{Policy/cost:} next-five-minute-open action, $+60/-50$ gross-bps barriers, 24-bar horizon, stop-first tie; 21/31/51 bps (31 primary).  Minimum buys from cash; maximum sells an existing Spot holding and later repurchases, so its return is advantage versus continuous hold, not short P\&L.  \textbf{Search:} 14 models, three windows, and up to 14 threshold quantiles---238 validation policy comparisons per direction.  \textbf{Benchmark/status:} cash for minimum and continuous hold for maximum; every gate failed, least-loss diagnostic only; \texttt{NO\_TRADE}. \\
+\midrule
+\textbf{Paired daily extrema (Gurgul-inspired)}
+& \textbf{Universe/bar:} BTCUSDT and ETHUSDT daily OHLCV, 2021-06-01 through the 2026-07-01 terminal open.  \textbf{Target:} separate next-day-open minimum/maximum labels over symmetric 7/14/21-day windows.  \textbf{Support:} 704 label-valid held-out symbol-days; seven completed policy cycles (14 transactions).
+& \textbf{Select:} seven expanding three-month folds starting 2023-10-01 through 2025-04-01, each with a preceding 90-day threshold-calibration slice and purged training history.  \textbf{Final fit/calibrate:} fit strictly before 2025-04-01; common threshold calibrated on 2025-04-01--06-30.  \textbf{Evaluate:} 2025-07-01--2026-06-30 once.
+& \textbf{Policy/cost:} two 50\% sleeves start in cash; signals execute next daily open, conflicts preserve state, no short/borrowing, terminal liquidation; 21/31/51 bps (31 primary).  \textbf{Search:} 15 family/window profiles across seven folds and seven-threshold grids; 14-day HGB proxy selected by absolute return.  \textbf{Benchmark:} cost-matched equal-weight BTC/ETH buy-and-hold.  \textbf{Status:} artifact-backed OHLCV-only adaptation, not multimodal replication; holdout exposed by unrelated research; \texttt{NO\_TRADE}. \\
+\midrule
+\textbf{Consumed monthly rotation control}
+& \textbf{Universe/bar:} ten USDT Spot pairs; daily OHLCV from 2021-06-01 through the 2026-07-01 terminal open.  \textbf{Policy signal:} completed-close, 30/45/60/90/120-day momentum and market/asset gates.  \textbf{Support:} 45 scored months (2022-10--2026-06), 15 target-active and 21 exposure-or-turnover months.
+& No fixed fit/evaluation split: each scored month uses only the preceding 12 completed monthly windows, then executes the selected target at the next month open.  All 45 scored months and all observations through June 2026 are consumed historical research evidence; July 1 is liquidation only.
+& \textbf{Execution/cost:} long-only, fully funded, drift-aware monthly targets, next-open rebalance and terminal liquidation; policy selection assumes 20 bps, then unchanged targets replay at 21/31/51 bps (31 primary), charging half-cost on one-way turnover.  \textbf{Search:} 240 past-only policies plus cash.  \textbf{Benchmarks:} fixed-60/top-one, equal-weight hold, and no-trade.  \textbf{Status:} positive but descriptive and concentration-sensitive (one month supplies 67.48\% of baseline net log gain); no prospective lock; \texttt{NO\_TRADE}. \\
+\midrule
+\textbf{Archival One4All diagnostic (invalidated)}
+& \textbf{Universe/bar:} ten locally selected USDT pairs; five-minute candles; 96-bar input.  \textbf{Target/model:} four-hour after-minimum/outcome heads (plus a direct sell-30 variant) in one shared three-layer LSTM with residual feed-forward blocks.  \textbf{Support:} nominal 30-day interval, but auditable support is unavailable because the cited summary/trade directories are absent.
+& \textbf{Nominal fit:} 2025-02-21 18:15--2026-02-22 00:15 UTC.  \textbf{Calibration:} 2026-02-22 00:15--05-24 07:45.  \textbf{Nominal evaluation:} 2026-05-24 07:45--06-23 07:45.  These dates had influenced prior architecture work, and the four-hour label horizon was not purged at either split boundary.
+& \textbf{Execution/cost:} decide from a completed candle and fill at that same close; 20-bps completed-cycle deduction.  \textbf{Search:} 3,996 rank/top-$N$/stop/target profiles.  \textbf{Benchmark:} an equal-weight-hold comparison was reported only in narrative records.  \textbf{Status:} boundary-overlapped, optimistic-timing, missing-artifact archival diagnostic; excluded from quantitative results and never promotion evidence; \texttt{NO\_TRADE}. \\
+\bottomrule
+\end{tabularx}
+\endgroup

@@ -2,11 +2,37 @@
 
 Status: champion tracked
 
-Last updated: 2026-06-29
+Last updated: 2026-07-09
 
 ## Compact Summary
 
-The current research champion is still validation-tuned, not promoted. The latest useful evidence is a 2026-06-27 causal One4All history-window walk-forward over 6m/12m/24m/36m/60m training periods. It corrected the fixed latest-3m result: 6m looked best in the fixed slice but failed causally, 12m is the least-bad causal window, 36m is a secondary regime candidate, and 60m is blacklisted because label balance collapsed and buy AUC inverted. No history-window candidate is promoted because aggregate causal return remains negative after fees.
+The strongest reproducible historical-return profile is now the audited `guard12_baseline`
+monthly regime-momentum rotation, not an intraday ML model. On the consumed October 2022 through
+June 2026 window it turned 100 into 413.01 USDT after 31 bps round-trip costs, but suffered a
+48.38% daily drawdown and derived its entire terminal lead over the diversified challenger from
+one concentrated DOGE month. A frozen two-symbol, 50%-target-cap challenger cut drawdown to 38.69%
+and improved Calmar and tail loss, but ended at only 350.22 USDT and therefore failed its primary
+gate. Both profiles remain research-only `NO_TRADE`; the older validation-tuned All4One result and
+all consumed rotation results remain unpromoted.
+
+The new 1m forced-daily All4One audit found that its earlier positive April-June result used a
+noncausal full-day maximum selector. The corrected causal replay lost -1646.64 bps at 20 bps and
+-2444.25 bps at 31 bps over 91/91 daily cycles. The 1m forced-daily family remains `NO_TRADE`.
+
+Follow-up mandatory-action research on 2026-07-09 corrected a timeout-label bug and evaluated more
+than 1,000 three- and ten-pair candidates. The least-negative validation-selected holdout was the
+ten-pair shared-net regressor at -1102.91 bps (20 bps costs) and -1951.89 bps (31 bps costs), with
+91/91 daily cycles. A +6440.23 bps best-of-ten hindsight ceiling is explicitly noncausal.
+
+The frozen least-negative candidate then lost -254.16 bps at 20 bps and -329.23 bps at 31 bps on
+seven newly downloaded July days, completing 7/7 mandatory cycles with 0/7 wins at 31 bps.
+
+A new hierarchical exact-extrema family trained ten pair-specific 168-hour LSTMs, ten pair-specific
+120-minute LSTMs, and a post-inference pair selector. It completed one same-day buy/sell cycle on
+all 91 April-June days but lost -4132.72 summed bps at 31 bps and compounded 100 USDT to 64.54.
+The heads collapsed to endpoint classes; a class-balanced post-hoc challenger still lost -2694.57
+summed bps and concentrated 75.82% of trades in TRX. This family is rejected; see
+`docs/experiences/hierarchical-extrema-lstm-2026-07-09.md`.
 
 Full consolidated report: `docs/research/strategy-results-conclusion.md`
 
@@ -36,6 +62,7 @@ Self-contained full experiment report: `docs/research/all4one-full-experiment-re
 | 15m dip-peak cross-pair ML | Validation period | +950.87 bps | -568.08 bps vs equal-weight hold | 19 | 15 / 4 | Useful but not leading |
 | All4One turn-offset win/loss | Validation period | +1320.67 bps | +405.87 bps vs equal-weight hold | 36 | 29 / 7 | More realistic labels, weak total-period diagnostic |
 | Buy-precision-only All4One | Validation period | -5334.84 bps best full candidate | Failed | 198 | 86 / 112 | Rejected objective |
+| OverWiner iterative hard-negative buy refiner | Nov/Dec selection; consumed Jan-Jun diagnostic | -71.40% at 21 bps; final 28.60 USDT | Gross +5.18 bps remained below 21-bps cost | 783 | 253 / 530 at 21 bps | Removed 98.81% robust false positives but retained 6.56% robust winners; rejected `NO_TRADE` |
 | Frozen All4One champion walk-forward | 3 recent 1-month folds | -4258.84 bps compounded | -5451.61 bps vs equal-weight hold | 252 | 119 / 133 | Failed first frozen test |
 | SL acceptance logistic v1 | Folds 2-3 only | -1937.98 bps return sum | +1151.45 bps improvement vs frozen comparable folds | 65 | 31 / 34 | Reduced damage, still rejected |
 | SL acceptance HGB v1 | Folds 2-3 only | -4049.50 bps return sum | -960.07 bps worse than frozen comparable folds | 108 | 47 / 61 | Rejected |
@@ -72,6 +99,7 @@ Self-contained full experiment report: `docs/research/all4one-full-experiment-re
 | Generalized vs simple rotation on 27m/15m data | 18 unseen monthly windows, 2024-07 to 2026-06 | Generalized cal6 +49662.14 bps; simple cal6 +84132.32 bps | Simple selector fee80 886.43 USDT from 100 | 10 generalized; 11 simple | 7 / 3 generalized; 7 / 4 simple | Wider search overfits shorter history; keep simple selector as challenger |
 | Guarded regime-rotation meta-selector | 5y cal12 and 27m/15m cal6/cal9 | 5y: +35145.86 bps; 27m cal6: +84132.32 bps | Preserves best per-dataset selector; fee80 positive on both | 15 on 5y; 11 on 27m cal6 | 9 / 6 on 5y; 7 / 4 on 27m cal6 | Safer selector policy, not a new promoted strategy |
 | Regime-rotation exit overlay | Guarded monthly selections | Fixed 5y stop diagnostic +40473.14 bps; fixed 27m stop diagnostic +84616.56 bps | Causal exit mixed: 5y exitcal12 428.32 vs same-window no-overlay 400.13; 27m exitcal6 worse than no-overlay | 12-15 on 5y; 7-11 on 27m | Mixed | Fixed stops reduce drawdown diagnostically; causal stop switching not robust |
+| Audited guard12 baseline vs cap2 | 45 complete months, 2022-10 to 2026-06 | Baseline +31301.39 bps; cap2 +25021.80 bps at 31 bps costs | Baseline 413.01 USDT; cap2 350.22; cap2 drawdown 38.69% vs 48.38% | 15 target-active; 21 activity months each | 8 / 13 baseline; 9 / 12 cap2 | Baseline remains historical profit leader; cap2 fails return gate; both `NO_TRADE` |
 
 ## Evidence
 
@@ -377,6 +405,45 @@ Self-contained full experiment report: `docs/research/all4one-full-experiment-re
 - The augmented tree-head test also failed as a 2w continuous strategy. Although the added features were reasonable, the short two-week tree window likely over-specialized to local symbol/time/scale effects and degraded next-week ranking. For this cadence, the base tree heads remain safer until threshold calibration is made causal or the tree-head training window is lengthened.
 - The tiny local refine is in-sample and should not replace walk-forward evidence. Its best return candidate increased realized loss to 4163.15 bps and losses to 22, compared with the min-loss champion's 3883.15 bps and 21 losses. It is a validation improvement, not a promoted strategy.
 - The small retrain result is also not promotion-grade: it used only 0.5 training months, 0.1 calibration months, 0.1 validation months, `model_max_iter=10`, and just two validation folds. It is useful as a sanity check that `min_exit_net_bps=100` was not purely a single validation replay artifact, but it still failed the hold benchmark.
+
+- An OverWiner forced-entry/dynamic-exit campaign compared four compact two-model recipes on
+  purged July/September/November folds, selected only the sell threshold on December, then opened
+  January-June 2026 once. A final audit found its December terminal liquidation shared the first
+  score open, so it is boundary-overlapped consumed evidence rather than a pristine holdout.
+  `medium_balanced` completed 16,490 trades (91.13/day), kept 100% valid
+  exposure, and had zero idle minutes, but gross mean was -0.4040 bps and net mean was -21.4040
+  bps after the 21-bps fee. Final equity from 100 USDT was `3.85e-14`; all six months and every
+  acceptance gate failed. The forced-active family is rejected and remains `NO_TRADE`; see
+  `docs/experiences/overwiner-forced-entry-dynamic-exit-2026-07-05.md`.
+
+- Its cash-enabled iterative follow-up trained a 205-feature meta-classifier for up to five
+  hard-negative rounds. November selected round 2 and disjoint December selected threshold 0.70,
+  but neither found a supported profitable row at 31 bps. On already-consumed January-June data,
+  the refiner reduced 52,623 base trades to 783, raised gross mean to +5.18 bps, and removed 98.81%
+  of robust false positives. The remaining gross edge was still below the 21-bps fee: net mean was
+  -15.82 bps, final equity was 28.60 USDT, and all six months lost. This does not change the audited
+  `guard12_baseline` regime-rotation leader and remains `NO_TRADE`; see
+  `docs/experiences/overwiner-iterative-buy-refiner-2026-07-05.md`.
+
+- The next OverWiner branch trained a literal centered-minimum/+40-gross-bps buy target and a
+  separate 30-action duration/stop surface. V1 stopped before sell fitting at 243/500 July OOF
+  episodes. A permanently underpowered support-adjusted v2 completed the sell fit and selected a
+  14,014-parameter MLP, but its learned gross mean was -0.07 bps in November, -0.71 in December,
+  and -0.28 over consumed January-June. It reached 18.57, 8.00, and 10.60 trades/day, yet 21-bps
+  final equities were 30.55, 75.61, and 1.61 USDT. All economic gates failed and paired day-block
+  uncertainty confirmed negative economics. This does not change the guarded regime-rotation
+  leader; see `docs/experiences/overwiner-after-min-buy-sell-policy-2026-07-05.md`.
+
+## 2026-07-08 repository-wide three-month audit
+
+- The maximum reported latest-three-month number remains the validation-tuned All4One market-breadth blacklist at **+3828.80 bps**, 87 fills, 60/27 wins/losses, and 68.97% win rate. It uses the ZECUSDT/TAOUSDT dynamic-stop cascade plus `x_market_ret_1h_mean_bps < -50` and `x_market_breadth_1h < 0.125` blocking, with threshold/pair/exit selection on the same consumed validation interval.
+- Its referenced raw artifact directories are not present in this checkout, so the figure is accepted as documented historical evidence but not independently rehashed here.
+- The causal history-window walk-forward remains negative, with the least-bad 12-month window at -156.52 bps. Present April-June artifacts likewise show no profitable promoted strategy: guarded rotation abstains at 0 bps, published Donchian is -188.45 bps at 21 bps, and the July intraday ORB/residual/taker-flow campaigns are negative at 31 bps.
+- The checkout contains 944 files under `labs/results` and 68 `summary.json` files. The additional summaries do not reveal a new supported winner: OverWiner hybrid selection reached +480.18 bps on 61 validation trades but is explicitly `selection_only`; the strongest precision locked-test diagnostic was +84.04 bps on 11 trades and became `NO_TRADE` operationally, while the 47-trade locked test was -666.62 bps. The causal OverWiner locked test was -21.35 bps on four trades and also `NO_TRADE`.
+- The apparently large four-hour-extrema result is an explicitly ineligible hindsight ceiling (+4,341,935.70 bps at 21 bps); its valid active diagnostic was negative (-20.61 bps at 21 bps in the v2 run, only four trades). The OverWiner oracle result is likewise future-aware and invalid. These are not strategy performance.
+- The order-book stability proxy compounded 100 to 30.72 USDT (-6927.85 bps) with 542 fills, 49.72% fill rate, and optimistic OHLC touch-fill assumptions. Full low-anchor inverse and momentum runs were approximately -9999.66 and -9995.62 bps; the three intraday targeted runs were -2454.94 bps (ORB), -2139.56 bps (residual reversal), and -9427.36 bps (taker flow) before the harsher high-turnover variants.
+- A documentation/artifact-reference scan found 443 referenced historical paths absent from the checkout, including the raw All4One campaign directories. Current result files remain sufficient to verify the newer negative/NO_TRADE conclusions, but historical positive figures that depend on missing raw artifacts remain document-only.
+- Audit conclusion: maximum reported validation ROI is not a credible out-of-sample winner; the operational decision remains `NO_TRADE`.
 
 ## Decision
 

@@ -1,0 +1,44 @@
+mode: orderbook_fee_chaser_paper_sim
+starting_cash_usdt: "100.0"
+refresh_seconds: 10.0
+rest_base: https://data-api.binance.vision
+depth_limit: 20
+history_samples: 120
+min_history_samples: 8
+max_pending_minutes: 60
+max_volatility_bps: "35"
+min_depth_notional_usdt: "1000"
+
+fee_chaser:
+  fee_per_side_bps: "10"
+  extra_buy_discount_bps: "10"
+  net_profit_target_bps: "10"
+  reprice_threshold_bps: "2"
+  trail_giveback_bps: "5"
+  minimum_reprice_seconds: 10
+  max_hold_minutes: 240
+
+strategy:
+  buy_offset_bps: "30"
+  take_profit_bps: "30"
+  stable_phase_range_bps: "50"
+  horizon_hours: 4
+  universe_size: 10
+  min_stability_probability: "0.65"
+  min_exit_probability: "0.60"
+  min_pair_score: "0.55"
+  max_relative_spread_bps: "20"
+  max_depth_imbalance_abs: "0.80"
+  min_top_depth_qty: "0"
+
+symbols:
+  - BTCUSDT
+  - ETHUSDT
+  - SOLUSDT
+  - XRPUSDT
+  - ZECUSDT
+  - TAOUSDT
+  - WLDUSDT
+  - MEGAUSDT
+  - BNBUSDT
+  - REUSDT

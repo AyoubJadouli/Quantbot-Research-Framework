@@ -1,0 +1,118 @@
+campaign_id: overwiner_forced_30minute_cadence_posthoc_v1
+mode: research_only_no_orders
+
+base_dataset_dir: data/processed/overwiner-15m-1m
+action_price_store_dir: data/processed/overwiner-15m-1m-set-v1
+results_dir: labs/results/overwiner-cadence30
+
+post_hoc:
+  requested_after_plan0051_results: true
+  exploratory_only: true
+  prospective_confirmation_required: true
+
+safety:
+  research_only: true
+  paper_only: true
+  deployment_ready: false
+  trade_authorized: false
+  default_action: NO_TRADE
+  operational_action: NO_TRADE
+  no_mainnet_order_path: true
+  december_access_forbidden: true
+  january_access_forbidden: true
+  target_arrays_never_become_features: true
+
+prefix:
+  row_ceiling_exclusive: 351360
+  expected_first_timestamp: "2025-04-01T00:00:00"
+  expected_last_timestamp: "2025-11-30T23:59:00"
+
+inputs:
+  small_gru_run: labs/results/overwiner-small-gru-screen/full-20260703-v1
+  small_gru_summary: labs/results/overwiner-small-gru-screen/full-20260703-v1/summary.json
+  small_gru_summary_sha256: 4cac08a0e5daa96b0e4ab111073164b292e2ace78cbdab6c6220584fdbca22a2
+  checkpoints:
+    july:
+      path: labs/results/overwiner-small-gru-screen/full-20260703-v1/checkpoint-july-small_gru.pt
+      sha256: 376dea355888a668a3d790fe2a4b8f028b05065ffcaa8e6561b311a6b573870c
+    september:
+      path: labs/results/overwiner-small-gru-screen/full-20260703-v1/checkpoint-september-small_gru.pt
+      sha256: becfaff2e4c81c35ab402629f664556a7c136b4aea11ab6e1471f8831aa1e34d
+    november:
+      path: labs/results/overwiner-small-gru-screen/full-20260703-v1/checkpoint-november-small_gru.pt
+      sha256: 0130f8a870468b1e73aa4c8d45352cfda582b7ae31af903b60cf897e08365107
+
+folds:
+  - fold_id: july
+    fit_start: 0
+    fit_stop: 130972
+    validation_start: 131040
+    validation_stop: 175680
+    expected_slots: 1488
+    expected_days: 31
+  - fold_id: september
+    fit_start: 0
+    fit_stop: 220252
+    validation_start: 220320
+    validation_stop: 263520
+    expected_slots: 1440
+    expected_days: 30
+  - fold_id: november
+    fit_start: 0
+    fit_stop: 308092
+    validation_start: 308160
+    validation_stop: 351360
+    expected_slots: 1440
+    expected_days: 30
+
+data:
+  pair_count: 10
+  feature_count: 44
+  action_count: 140
+  lookback_rows: 128
+  base_round_trip_cost_bps: 21.0
+  additional_stress_bps: 10.0
+  fit_target_clip_bps: 500.0
+  fit_samples_per_fold: 4096
+  fit_seed: 20260760
+  return15_feature_index: 2
+  return15_feature_name: return_15_bps
+  return60_feature_index: 4
+  return60_feature_name: return_60_bps
+
+policy:
+  names:
+    - small_gru_argmax
+    - fit_constant_argmax
+    - return15_momentum
+    - return15_reversal
+    - return60_momentum
+    - return60_reversal
+  decision_interval_minutes: 30
+  maximum_exit_offset_minutes: 29
+  one_fully_funded_slot: true
+  force_one_reservation_per_slot: true
+  tie_break: lowest_pair_then_lowest_action_id
+
+gate:
+  bootstrap_resamples: 10000
+  bootstrap_seed: 20260772
+  one_sided_confidence: 0.9916666666666667
+  minimum_stressed_mean_net_bps: 0.0
+  minimum_fold_stressed_mean_net_bps: 0.0
+  minimum_fold_stressed_compounded_return_bps: 0.0
+  maximum_fold_drawdown_bps: 1000.0
+  maximum_symbol_trade_share: 0.35
+  exact_trades_per_complete_utc_day: 48
+
+runtime:
+  prediction_batch_size: 256
+  fit_target_batch_size: 256
+  torch_threads: 8
+  device: cpu
+
+reporting:
+  persist_trade_csv: true
+  persist_predictions: false
+  persist_training_windows: false
+  persist_full_action_cube: false

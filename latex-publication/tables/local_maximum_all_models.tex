@@ -1,0 +1,20 @@
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X l r r r r r r r r@{}}
+\toprule
+Model & Status & AUC & AP & P/R & Cycles & W/L & Gross mean & Net mean & Return / $|\mathrm{DD}|$ \\
+\midrule
+attention cnn lstm & selected & 0.750 & 0.053 & 0.13/0.05 & 15 & 8/7 & +12.2 & -18.8 & -2.80/2.91\% \\
+hist gradient boosting & diagnostic & 0.969 & 0.288 & 0.37/0.17 & 45 & 14/31 & -8.9 & -39.9 & -16.50/16.50\% \\
+mlp & diagnostic & 0.965 & 0.264 & 0.37/0.12 & 32 & 11/21 & +0.5 & -30.5 & -9.33/9.60\% \\
+logistic & diagnostic & 0.968 & 0.248 & 0.28/0.13 & 39 & 10/29 & -12.7 & -43.7 & -15.73/15.73\% \\
+weighted linear svm & diagnostic & 0.967 & 0.242 & 0.29/0.12 & 36 & 8/28 & -16.1 & -47.1 & -15.65/15.65\% \\
+random forest & diagnostic & 0.963 & 0.237 & 0.29/0.16 & 47 & 13/34 & -8.1 & -39.1 & -16.86/16.86\% \\
+gru feature boosting & diagnostic & 0.946 & 0.217 & 0.28/0.13 & 40 & 12/28 & -9.2 & -40.2 & -14.91/14.91\% \\
+cnn gru & diagnostic & 0.951 & 0.205 & 0.22/0.12 & 43 & 13/30 & -8.1 & -39.1 & -15.53/15.53\% \\
+gru & diagnostic & 0.941 & 0.200 & 0.28/0.13 & 41 & 19/22 & +8.1 & -22.9 & -9.02/9.06\% \\
+lstm & diagnostic & 0.939 & 0.181 & 0.26/0.10 & 36 & 6/30 & -19.2 & -50.2 & -16.59/16.80\% \\
+gaussian causal bayes & diagnostic & 0.901 & 0.095 & 0.12/0.36 & 84 & 30/54 & -1.4 & -32.4 & -23.97/23.97\% \\
+cnn & diagnostic & 0.832 & 0.073 & 0.13/0.07 & 22 & 8/14 & -6.5 & -37.5 & -7.96/7.96\% \\
+transformer & diagnostic & 0.793 & 0.056 & 0.09/0.03 & 12 & 5/7 & +6.1 & -24.9 & -2.97/2.97\% \\
+plr attention cnn lstm & diagnostic & 0.616 & 0.043 & 0.18/0.04 & 11 & 5/6 & +5.7 & -25.3 & -2.77/2.77\% \\
+\bottomrule
+\end{tabularx}

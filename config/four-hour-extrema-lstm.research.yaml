@@ -1,0 +1,169 @@
+schema_version: 1
+campaign_id: four-hour-extrema-three-point-lstm-20260704-v2
+mode: research_only_no_orders
+
+symbols:
+  - BTCUSDT
+  - ETHUSDT
+  - SOLUSDT
+  - XRPUSDT
+  - BNBUSDT
+  - DOGEUSDT
+  - SHIBUSDT
+  - ADAUSDT
+  - AVAXUSDT
+  - TRXUSDT
+
+data:
+  interval: 1m
+  cache_dir: data/raw/overwiner-15m-1m
+  feature_store: data/processed/overwiner-15m-1m
+  provenance_manifest: labs/results/overwiner-15m-1m/data-manifest.json
+  array_manifest_sha256: 303e0ccc47172e6aca4b8fd6dca3c27ddc72e3d91ab4bc371840411532d59648
+  feature_schema_sha256: 4f3edbeda6c8472c18d66654b5fa5577f27ffadf788eef87323207af0dcfda1e
+  load_start: "2025-12-31T19:00:00Z"
+  load_end_exclusive: "2026-07-01T00:00:00Z"
+  require_complete_grid: true
+  local_archives_only: true
+
+labels:
+  rolling_window_minutes: 240
+  range_threshold_bps: 80.0
+  range_denominator: trailing_median_close
+  entry_open_offsets_minutes: [1, 2, 3]
+  future_peak_start_offset_minutes: 3
+  future_peak_stop_offset_minutes_inclusive: 237
+  exit_open_offsets_after_peak_minutes: [1, 2, 3]
+  round_trip_cost_bps: 21.0
+  acceptable_net_bps_strictly_above: 0.0
+  purge_rows: 241
+  latest_equal_low_wins: true
+  latest_equal_peak_wins: true
+
+features:
+  base_feature_count_per_pair: 44
+  appended_features:
+    - median_range_240_bps
+    - close_location_240
+    - minutes_since_low_240_scaled
+    - minutes_since_high_240_scaled
+  close_location_formula: (close - L4) / (H4 - L4)
+  flat_range_close_location: 0.5
+  extrema_age_divisor: 239.0
+  rolling_minimum_periods: 240
+  final_feature_count_per_pair: 48
+
+model:
+  architecture: lstm
+  sequence_length_minutes: 60
+  pair_projection_size: 8
+  input_projection_size: 64
+  hidden_size: 32
+  recurrent_layers: 1
+  head_size: 64
+  dropout: 0.10
+  quantiles: [0.10, 0.50, 0.90]
+  seed: 20260704
+
+training:
+  epochs: 3
+  batch_size: 256
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  gradient_clip: 1.0
+  maximum_training_rows: 60000
+  maximum_training_rows_algorithm: complete_event_groups_by_seeded_hash_capping_unique_decision_rows_then_chronological_rows
+  scaler_scope: all_uncapped_training_minutes
+  deterministic_algorithms: true
+  torch_threads: 8
+  entry_loss_weight: 0.35
+  exit_loss_weight: 0.25
+  quantile_loss_weight: 0.40
+  target_clip_bps: 500.0
+  positive_weight_cap: 30.0
+
+splits:
+  calibration:
+    train_start: "2026-01-01T00:00:00Z"
+    train_end_exclusive: "2026-04-01T00:00:00Z"
+    score_start: "2026-04-01T00:00:00Z"
+    score_anchor_end_exclusive: "2026-04-30T20:00:00Z"
+    score_end_exclusive: "2026-05-01T00:00:00Z"
+  test_may:
+    train_start: "2026-02-01T00:00:00Z"
+    train_end_exclusive: "2026-05-01T00:00:00Z"
+    score_start: "2026-05-01T00:00:00Z"
+    score_anchor_end_exclusive: "2026-05-31T20:00:00Z"
+    score_end_exclusive: "2026-06-01T00:00:00Z"
+  test_june:
+    train_start: "2026-03-01T00:00:00Z"
+    train_end_exclusive: "2026-06-01T00:00:00Z"
+    score_start: "2026-06-01T00:00:00Z"
+    score_anchor_end_exclusive: "2026-06-30T20:00:00Z"
+    score_end_exclusive: "2026-07-01T00:00:00Z"
+
+policy_selection:
+  entry_probability_thresholds: [0.50, 0.65, 0.80]
+  exit_probability_thresholds: [0.50, 0.65, 0.80]
+  q10_net_thresholds_bps: [10.0, 20.0, 30.0]
+  calibration_cost_bps: 31.0
+  minimum_calibration_trades: 10
+  minimum_calibration_compounded_return_bps: 0.0
+  maximum_calibration_drawdown_bps: 500.0
+  maximum_pair_trade_share: 0.50
+  no_eligible_policy: NO_TRADE
+  primary_order: maximum_31bps_compounded_return
+  tie_break_order:
+    - maximum_31bps_sum_net_bps
+    - minimum_maximum_drawdown_bps
+    - maximum_trade_count
+    - maximum_entry_probability_threshold
+    - maximum_exit_probability_threshold
+    - maximum_q10_threshold
+
+paper_policy:
+  one_capital_slot: true
+  fully_funded: true
+  maximum_event_age_minutes: 240
+  monthly_terminal_flat: true
+  completed_close_stop_gross_bps: 80.0
+  profitable_giveback_bps: 40.0
+  giveback_reference: maximum_completed_close_gross_return_since_entry
+  giveback_activation: maximum_completed_close_net_at_31bps_strictly_positive
+  giveback_exit_requires_current_close_net_at_31bps_strictly_positive: true
+  model_exit_requires_current_close_net_at_31bps_strictly_positive: true
+  execute_at_next_open: true
+  suppress_remaining_entry_alternatives_after_fill: true
+  stable_pair_order_ties: true
+
+costs:
+  round_trip_scenarios_bps: [21.0, 31.0, 51.0]
+  one_way_scenarios_bps: [10.5, 15.5, 25.5]
+  cash_yield_bps: 0.0
+  model_spread_slippage_impact_latency: false
+
+results:
+  output_dir: labs/results/four-hour-extrema-lstm/rolling-3m-20260704-v2
+  require_new_directory: true
+  write_predictions: true
+  write_events: true
+  write_trades: true
+  write_equity: true
+  write_plots: true
+
+limitations:
+  - April through June 2026 were exposed by earlier project experiments and are consumed evidence.
+  - Future extrema and three-point masks are hindsight training targets, never causal inputs.
+  - One-minute candles cannot model spread, queue position, slippage, impact, latency, or fills.
+  - Model confidence and a historical paper backtest cannot prove future profitability.
+  - Every asset remains mechanically screened and requires qualified scholar review.
+
+safety:
+  operational_action: NO_TRADE
+  paper_research_only: true
+  trade_authorized: false
+  deployment_ready: false
+  no_mainnet_order_path: true
+  no_authenticated_exchange_path: true
+  no_broker_native_requests: true
+  all_assets_require_scholar_review: true

@@ -1,0 +1,71 @@
+schema_version: 1
+campaign_id: local-minima-model-window-comparison-20260714
+mode: research_only_no_orders
+
+symbols:
+  - BTCUSDT
+  - ETHUSDT
+  - SOLUSDT
+
+data:
+  interval: 5m
+  cache_dir: data/raw/chronos-edge-40/archive
+  load_start: "2025-03-01T00:00:00Z"
+  load_end_exclusive: "2026-07-13T00:00:00Z"
+  local_archives_only: false
+  require_complete_grid: true
+
+splits:
+  train_start: "2025-03-03T00:00:00Z"
+  train_end_exclusive: "2026-04-01T00:00:00Z"
+  validation_start: "2026-04-01T00:00:00Z"
+  validation_end_exclusive: "2026-07-01T00:00:00Z"
+  holdout_start: "2026-07-01T00:00:00Z"
+  holdout_end_exclusive: "2026-07-13T00:00:00Z"
+
+target:
+  candidate_window_bars: [6, 12, 24]
+  rebound_bps: 40.0
+  lookback_bars: 48
+
+paper_policy:
+  take_profit_bps: 60.0
+  stop_loss_bps: 50.0
+  round_trip_cost_bps: 31.0
+  cost_stress_bps: [21.0, 31.0, 51.0]
+  execute_next_open: true
+  same_candle_collision: stop_first
+  one_fully_funded_capital_slot: true
+  minimum_validation_trades: 30
+
+training:
+  maximum_training_rows: 50000
+  negative_to_positive_ratio: 4
+  deep_epochs: 2
+  deep_batch_size: 1024
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  hidden_size: 32
+  gradient_clip: 1.0
+  torch_threads: 8
+  seed: 20260714
+
+results:
+  output_dir: labs/results/local-minima-model-comparison-20260714
+  require_new_directory: true
+
+safety:
+  operational_action: NO_TRADE
+  paper_research_only: true
+  trade_authorized: false
+  deployment_ready: false
+  no_mainnet_order_path: true
+  no_authenticated_exchange_path: true
+  no_broker_native_requests: true
+
+limitations:
+  - April through June 2026 and July 1-7 are already exposed elsewhere in repository research.
+  - The July holdout is short and cannot establish stable profitability.
+  - Centered minima and rebound values are supervised labels only; they are never live inputs.
+  - Public candles omit spread, latency, queue priority, market impact, and real fill uncertainty.
+

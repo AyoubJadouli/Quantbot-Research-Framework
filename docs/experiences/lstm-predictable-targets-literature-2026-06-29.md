@@ -2,7 +2,7 @@
 
 Status: active research guidance
 
-Last updated: 2026-06-29
+Last updated: 2026-07-06
 
 ## Compact Summary
 
@@ -61,6 +61,35 @@ Academic evidence and the current One4All experiments agree: exact local minima 
 ## Decision
 
 Stop trying to make exact min/max the central supervised signal. The next One4All iteration should be a calibrated after-min expected-utility model with distributional net-bps and tail-risk heads. This is the academically defensible path and also matches the repo's actual validation evidence.
+
+## 2026-07-06 Follow-Up: Best Post-Minimum Predictable Point
+
+Question: what is the best predictable point after a minimum or near-minimum, and which ML algorithm should model it?
+
+Answer: the defensible point is not the exact trough and not the first candle after a hindsight low. Use the earliest causally observable post-trough confirmation that is still close to the rolling low and whose future path can be labeled by execution-aware utility:
+
+- candidate state: price within a fixed bps distance of a trailing/rolling low, with the low already observable from past data only;
+- confirmation: positive reversal evidence such as reclaim of short moving average/VWAP, higher-low micro-pattern, positive order-flow imbalance, or volatility/range expansion after compression;
+- label: `target_before_stop_with_timeout` after fees and slippage, plus expected net bps and downside quantiles;
+- action: abstain unless calibrated expected utility clears fee, spread, slippage, and tail-risk buffers.
+
+Academic/professional source check:
+
+- Turning-point prediction exists, including SVR over Fourier-enriched price histories, but it targets local extrema/timing and is fragile for execution.
+- Triple-barrier labels are a better fit than exact extrema because the label is a tradeable path event: profit barrier, stop barrier, or timeout.
+- Recent BTC walk-forward evidence found that naive sign forecasts fail after 10 bps costs, while cost-aware filters and XGBoost-style tabular models were descriptively strongest among XGBoost/LSTM/iTransformer.
+- DeepLOB-style CNN/LSTM is appropriate only when prospective limit-order-book/order-flow data and realistic fill modeling exist; candle-only experiments here have already reached a rejection boundary.
+- Neural probabilities require calibration before thresholding because modern neural nets are often miscalibrated.
+
+Recommended algorithm stack for Quantbot:
+
+1. Primary candidate generator: deterministic causal rule for "near rolling low plus confirmation", not ML.
+2. Main ML model for candle/OHLCV features: calibrated LightGBM/CatBoost/XGBoost classifier/regressor over tabular features.
+3. Output heads: probability of target-before-stop, expected net bps, q10/q50/q90 net bps, stop/timeout probability, and abstain score.
+4. If using sequence data: small TCN/GRU/LSTM only as a challenger or feature encoder; require it to beat the tree model in purged walk-forward validation.
+5. If using prospective L2 data: DeepLOB-style CNN/LSTM or compact temporal convolution over order-flow imbalance, but only with paper-only execution and reconciliation.
+
+Decision: the next post-minimum experiment should be a meta-label/utility model over causally confirmed near-low candidates. Prefer calibrated gradient-boosted trees first. Do not train another model to imitate hindsight centered minima or exact future peaks.
 
 ## Next Action
 

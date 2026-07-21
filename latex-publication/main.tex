@@ -9,404 +9,392 @@
 \usepackage{amssymb}
 \usepackage{booktabs}
 \usepackage{graphicx}
-\usepackage{longtable}
 \usepackage{array}
+\usepackage{tabularx}
+\usepackage{ltablex}
 \usepackage{enumitem}
 \usepackage{caption}
-\usepackage{subcaption}
-\usepackage{url}
+\usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
 \usepackage[numbers,sort&compress]{natbib}
 
 \graphicspath{{figures/}}
 \newcommand{\bps}{\mathrm{bps}}
-\newcommand{\repositoryurl}{\href{https://github.com/AyoubJadouli/Quantbot-Research-Framework}{public GitHub repository}}
+\newcommand{\repositoryurl}{\href{https://github.com/AyoubJadouli/Quantbot-Research-Framework}{companion repository}}
+\keepXColumns
 
 \hypersetup{
-  pdftitle={Failure Modes of Intraday Crypto Trading Models Under Chronological Validation},
-  pdfauthor={Anonymous Author},
-  pdfsubject={Quantitative finance, cryptocurrency forecasting, chronological validation},
-  pdfkeywords={cryptocurrency forecasting, LSTM, barrier labels, walk-forward validation, backtest overfitting}
+  pdftitle={Predictive Extrema, Unprofitable Policies: An AI-Assisted Audit of Candle-Based Binance Spot Timing Models},
+  pdfauthor={Ayoub Jadouli},
+  pdfsubject={Cryptocurrency forecasting, chronological evaluation, artifact provenance, AI-assisted research},
+  pdfkeywords={cryptocurrency forecasting, extrema detection, transaction costs, chronological evaluation, backtest overfitting, AI-assisted research}
 }
 
-\title{Failure Modes of Intraday Crypto Trading Models Under Chronological Validation}
+\title{Predictive Extrema, Unprofitable Policies:\\
+An AI-Assisted Audit of Candle-Based Binance Spot Timing Models}
 \author{
-  Anonymous Author\\
-  Affiliation withheld\\
-  Contact withheld
+  Ayoub Jadouli\\
+  Computer Science and Smart Systems, Faculty of Sciences and Technology\\
+  Abdelmalek Essa\^adi University, Tangier, Morocco\\
+  \texttt{ayoubjadouli@gmail.com}
 }
-\date{June 29, 2026}
+\date{July 20, 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-We study whether sequence models can produce tradeable five-minute spot-crypto entries after transaction-cost assumptions when model selection is constrained to chronological data.  Using public Binance Spot OHLCV candles for a ten-pair universe, we compare classical cross-pair baselines, all-pair selector cascades, shared LSTM/Transformer/CNN outcome models, staged false-signal retraining, first-touch barrier labels, and slow momentum rotation.  The final intraday protocol trains on 2025-02-21 to 2026-02-22, calibrates thresholds on 2026-02-22 to 2026-05-24, and evaluates frozen profiles on the unseen 2026-05-24 to 2026-06-23 holdout.  The main contribution is a negative empirical result: validation-tuned intraday models frequently find sparse profitable pockets, but these pockets collapse under frozen walk-forward or holdout evaluation.  In the final after-min One4All LSTM, accepted-candidate precision fell from 46.2\% in calibration to 7.8\% on holdout; the only profile meeting a 60-trade coverage constraint lost -3389.87 bps.  A direct +30 bps first-touch target also failed.  The analysis identifies three recurring failure modes: local-extrema labels are weak tradeable targets, binary target-touch labels hide large timeout losses, and forcing high coverage turns sparse signal into negative expectancy.
+We audit whether candle-based machine-learning models can turn predictions of cryptocurrency extrema or short-horizon outcomes into positive Binance Spot paper policies after assumed costs.  Numerical results come from scripted fixed-seed model runs and deterministic simulators; human-supervised AI agents supported the July 20 evidence-integrity revision through literature retrieval, separately tasked critique, artifact reconciliation, documentation, and source packaging, not trading decisions.  The strongest later-period evidence, conditional on extensive predecessor search, is negative: an unchanged ten-pair mandatory-daily selector lost 6.72\% over 19 July cycles at an assumed 31-bps completed-cycle cost, with 3 wins and 16 losses.  In short model-specific July evaluations, the validation-selected local-minimum policy returned -1.79\%, while the local-maximum sell-to-cash/re-entry policy underperformed continuous holding by 2.80\%; their gross mean advantages of 11.11 and 12.21 bps were below even the 21-bps stress.  A Gurgul-inspired, OHLCV-only daily adaptation attained minimum/maximum ROC AUC of 0.874/0.896 but average precision of only 0.134/0.116 and lost 44.30\% over seven cycles, versus -41.20\% for buy-and-hold.  A forensic audit also downgraded an earlier One4All ``30-day holdout'': its dates had influenced prior architecture work, its four-hour outcome horizon was not purged at split boundaries, it used same-close entry, and its raw result directories were absent.  Across the tested, mostly exploratory protocols, event-ranking performance did not establish positive executable policy value.  Every operational decision remains \texttt{NO\_TRADE}.
 \end{abstract}
 
-\textbf{Keywords:} cryptocurrency forecasting, LSTM, barrier labels, walk-forward validation, backtest overfitting, transaction costs, momentum rotation.
+\textbf{Keywords:} cryptocurrency forecasting, extrema detection, policy value, chronological evaluation, backtest overfitting, transaction costs, AI-assisted research.
 
 \section{Introduction}
 
-Machine-learning papers on financial prediction often report statistical improvements in labels such as next-period direction, future return, or future extrema.  A separate question is whether such predictions survive the path-dependent mechanics of a trading policy: fees, target-before-stop ordering, timeout exits, coverage requirements, and chronological model selection.  This distinction is particularly important in cryptocurrency markets, where high volatility can make retrospective target-touch labels appear learnable while still producing poor realized trade distributions.
+Financial prediction and trading-policy evaluation are different problems.  A classifier may rank rare future extrema well while a stateful policy still buys too late, exits poorly, trades too often, or loses more on its misses than it gains on its hits.  Transaction costs, next-executable-price timing, abstention, path ordering, portfolio state, and adaptive model selection determine whether a prediction has economic value.  This distinction is especially important for volatile crypto-assets and rare-event labels.
 
-This paper examines that gap in a simulation-only spot-crypto setting.  The study began with the intuitive objective of buying a pair near a short-horizon low and selling it near a subsequent four-hour high.  Experiments then broadened from exact min/max labels to first-touch barriers, after-min entries, expected-net heads, tail-risk heads, market-breadth filters, retrained false-signal detectors, and slower regime-rotation baselines.  The central empirical question is whether any of these variants remains positive once profile selection is restricted to past data.
+This paper reports a negative study of candle-based Binance Spot timing models.  The research program tested cross-pair selectors, shared recurrent and convolutional models, after-minimum and first-touch targets, forced daily selection, fourteen-model local-extrema campaigns, an OHLCV-only adaptation of a published paired-extrema policy, and slower rotation controls.  Several older families supply historical context but are not quantitative ledger rows because their protocols differ and some source bundles are missing.  The aim is not to identify the best-looking historical rule.  It is to determine what survives a conservative evidence audit after accounting for chronology, costs, support, search budget, and artifact provenance.
 
-The paper makes three contributions.  First, it provides a chronological negative study of multi-pair deep sequence models for five-minute crypto entry selection, with final evaluation on a 12-month train, 3-month calibration, and 30-day holdout split.  Second, it compares several label families---local extrema, after-min filters, first-touch +30 bps barriers, expected net return, and tail-loss heads---inside the same paper simulator.  Third, it diagnoses why validation pockets did not become a deployable high-frequency policy: local extrema were not stable targets, binary barrier labels ignored loss severity, and high trade-frequency constraints diluted sparse precision.
+Four questions organize the revision:
+\begin{enumerate}[leftmargin=*]
+  \item Can high discrimination on rare extrema translate into positive policy return?
+  \item Does an unchanged intraday policy retain value on later observations?
+  \item How do adaptive search, consumed periods, execution conventions, and missing artifacts change the strength of a claim?
+  \item What can AI agents usefully automate in a research workflow without becoming market-decision agents?
+\end{enumerate}
 
-The study should be read as a negative empirical report, not as investment advice or a deployed strategy.  All results are simulated from candles, and the final intraday conclusion is to abstain from deployment under the tested assumptions.
+The paper makes three contributions.  First, it provides an artifact-backed prediction--policy comparison in which strong ROC AUC coexists with negative net policy outcomes.  Second, it adds a disjoint twelve-day extension to a frozen July selector, bringing the unchanged prospective campaign to nineteen cycles without retuning.  Third, it documents a self-audit that removed silent numeric fallbacks and downgraded an overstated holdout.  That correction is part of the result: negative evidence is useful only when its provenance and limitations are reported honestly.
+
+All claims are exchange-, universe-, period-, and simulator-specific.  This is not evidence that machine learning cannot support crypto trading in other settings, and it is not investment advice.  It is evidence that the tested policies do not justify deployment.
 
 \section{Related Work}
 
-This study sits between three literatures.  The first is market efficiency and momentum.  Classical efficiency arguments imply that short-horizon return prediction should be difficult after costs \citep{fama1970efficient}, while data-snooping warnings show that repeated model and rule searches can create misleading apparent anomalies \citep{lo1990datasnooping}.  Cross-sectional and time-series momentum show that slower return persistence can exist in some markets \citep{jegadeesh1993returns,moskowitz2012time}.  Cryptocurrency studies have documented changing efficiency properties, high volatility, and market segmentation rather than a stable free lunch \citep{urquhart2016inefficiency,bariviera2017inefficiency,katsiampa2017volatility,baur2018bitcoin,makarov2020trading,liu2021risks}.
+\subsection{Cryptocurrency forecasting and trading after costs}
 
-The second literature is financial machine learning.  LSTMs, convolutional networks, transformers, and other deep sequence models have been applied to equity and limit-order-book prediction \citep{hochreiter1997lstm,fischerkrauss2018deep,bao2017deep,sirignano2019universal,zhang2019deeplob,sezer2020financial,vaswani2017attention}, and broader asset-pricing work shows that nonlinear models can extract useful signals in large panels \citep{gu2020empirical}.  However, predictive accuracy on a label is not equivalent to a positive trading rule after costs and path-dependent exits.  Probability calibration and proper scoring are therefore relevant when model outputs are used as abstention gates \citep{gneiting2007strictly,guo2017calibration}.
+Cryptocurrency machine-learning studies have reported predictive or trading gains under several horizons and market conditions \citep{alessandretti2018anticipating,sebastiao2021forecasting}.  A recent closely related arXiv preprint evaluates hourly BTC-USDT with XGBoost, LSTM, and iTransformer over 27 walk-forward folds \citep{bysik2026costs}.  Its naive sign policies fail at 10 bps, while a cost-aware magnitude filter restores profitability in selected configurations.  That contrast is important: the present negative result should not be generalized beyond its five-minute, multi-pair, label, execution, and cost assumptions.  It instead agrees with the narrower conclusion that forecast-to-action translation and turnover control can matter more than architecture alone.  A crypto-specific deep-reinforcement-learning arXiv preprint likewise treats apparent backtest profitability as a selection-risk problem \citep{gort2023drl}.
 
-The third literature concerns data snooping and backtest overfitting.  Threshold search, repeated target redesign, and multiple strategy families create many degrees of freedom.  This paper therefore follows the spirit of technical-trading-rule tests, bootstrap/reality-check, superior-predictive-ability, deflated-performance, and factor-multiple-testing warnings \citep{brock1992simple,sullivan1999datasnooping,white2000reality,hansen2005spa,bailey2014deflatedsharpe,bailey2014backtest,harvey2016crosssection,lopezdeprado2018afml}: validation pockets are treated as hypotheses, not evidence of a deployable policy, until they survive frozen chronological tests.  The reporting style also follows modern reproducibility guidance for machine-learning research \citep{pineau2021improving}; the public code artifact is cited as part of the empirical record \citep{quantbot2026repo}.
+The daily paired-extrema campaign is inspired by Gurgul, Lessmann, and H\"ardle \citep{gurgul2025extrema}.  Their study combines financial, blockchain, GitHub, search, macroeconomic, and text/social variables with separate local-minimum and local-maximum forecasts.  The local campaign preserves the target/policy idea but not the multimodal data or exact model implementations.  It is therefore an OHLCV-only, cost-aware adaptation, not a replication or reproduction of their full study.
 
-\section{Experimental Design and Safety Boundary}
+\subsection{Prediction, decisions, and abstention}
 
-\subsection{Simulation boundary and architecture}
+Predictive loss is not generally aligned with downstream decision loss.  Predict-then-optimize research formalizes this mismatch and motivates objectives tied to the eventual action \citep{elmachtoub2022smart}.  Selective classification similarly studies the coverage--risk trade-off when a model may abstain \citep{geifman2017selective}.  These ideas are directly relevant here: sparse acceptance sometimes looked less negative, while mandatory coverage admitted weak trades.  Because extrema are rare, average precision and prevalence are reported beside ROC AUC; precision--recall summaries are more informative than ROC curves alone under severe imbalance \citep{saito2015precision}.
 
-The experiments are deliberately simulation-only.  Models produce candidate entries, pair choices, and outcome scores; a separate paper simulator applies fees, target/stop ordering, timeout exits, and policy gates.  No result in this paper is a broker-native order instruction.  This boundary is important methodologically because it forces every model score to be evaluated through the same path-dependent execution model.
+\subsection{Chronology, adaptive search, and reproducibility}
 
-Figure~\ref{fig:pipeline} shows the evidence loop used throughout the study.  Candle data are transformed into features and supervised labels, candidate policies are selected only on calibration slices where applicable, and frozen policies are then scored by the simulator.  Negative results are retained because the main threat is not implementation failure but repeated rediscovery of validation overfit.
+Out-of-sample evaluation is standard for serial and potentially non-stationary data.  Standard cross-validation can be justified only under additional conditions, including suitable error dependence assumptions \citep{bergmeir2018cv}; empirical comparisons of time-series evaluation schemes further caution that protocol choice changes error estimates \citep{cerqueira2020evaluating}.  Financial data snooping, reality checks, deflated performance, and formal backtesting protocols all warn that repeated strategy search inflates apparent performance \citep{lo1990datasnooping,sullivan1999datasnooping,white2000reality,hansen2005spa,bailey2014backtest,bailey2014deflatedsharpe,harvey2016crosssection,arnott2019backtesting}.  This paper does not claim a formal family-wise correction.  It instead reports search budgets, separates evidence classes, and refuses promotion.
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{research_pipeline.pdf}
-  \caption{Simulation-only evidence loop.  Model outputs are converted to candidate policies and evaluated by a common paper simulator.}
-  \label{fig:pipeline}
-\end{figure}
+Finally, AI-assisted research must be distinguished from agentic trading.  A recent arXiv survey of LLM trading-agent studies found sparse reporting of time-consistent splits, explicit costs, and reproducible artifacts \citep{xia2026agentic}.  The agents described here operate around manuscript maintenance and evidence checking; they do not perceive a live market or emit tradable actions.
 
-\subsection{Datasets, universes, and periods}
+\section{Evidence Scope and Safety Boundary}
 
-The experiments used public Binance Spot OHLCV candles.  The main intraday study used five-minute bars; slower rotation experiments used daily/monthly windows derived from the same candle families or from a 15-minute alternate universe.  The most recent One4All holdout used a two-year local snapshot whose latest candle ended at 2026-06-23 07:45 UTC.  Its ten-symbol universe was:
-\[
-\begin{gathered}
-\{\text{BNBUSDT}, \text{BTCUSDT}, \text{ETHUSDT}, \text{MEGAUSDT}, \text{REUSDT},\\
-\text{SOLUSDT}, \text{TAOUSDT}, \text{WLDUSDT}, \text{XRPUSDT}, \text{ZECUSDT}\}.
-\end{gathered}
-\]
-Longer regime-rotation experiments also used a five-year top-volume universe and a 27-month/15-minute alternate universe.  The five-year universe was selected mechanically by daily quote volume among symbols with sufficient history and included pairs such as BTCUSDT, ETHUSDT, SOLUSDT, XRPUSDT, BNBUSDT, DOGEUSDT, SHIBUSDT, ADAUSDT, AVAXUSDT, and TRXUSDT.  These longer-history experiments were useful for robustness checks, but the asset-eligibility screen was mechanical and not a legal, religious, or investment conclusion.
+\subsection{Common boundary, family-specific simulators}
 
-Figure~\ref{fig:periods} shows the final holdout split.  Earlier experiments used several other protocols: latest-three-month validation, previous-window validation, weekly two-week retraining, 15-day staged folds, and monthly causal rotation windows.  The final 30-day test is emphasized because it froze all profile choices before scoring the holdout.
+Every strategy is research-only.  Models emit scores or paper proposals; family-specific deterministic simulators apply portfolio and exit rules.  No LLM, strategy, manuscript script, or result can construct or transmit a Binance mainnet order.  Unknown state fails closed to \texttt{NO\_TRADE}.  The common element across campaigns is this safety boundary, not a single execution simulator.
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.95\textwidth]{data_period_timeline.pdf}
-  \caption{Chronological split for the final 30-day holdout.  The holdout was not used for model or threshold selection.}
-  \label{fig:periods}
-\end{figure}
+Numerical results originate in stored code and artifacts.  Agents helped locate, challenge, and communicate that evidence, while the human author remained responsible for scope, interpretation, and release.  Section~\ref{sec:ai-assistance} discloses that workflow; it is research-process documentation rather than an empirical contribution or a source of trading authority.
 
-\subsection{Feature construction}
+\subsection{Two-dimensional evidence taxonomy}
 
-The All4One/One4All datasets transformed each symbol's candles into per-symbol and cross-symbol features.  Per-symbol features included close-to-close returns over short and medium windows, rolling volatility, quote-volume features, candle location, distance to recent rolling lows/highs, bars since the recent rolling low, drawdown measures, and future-window labels used only for supervised training.  Cross-pair features included market return aggregates, market breadth, volatility ranks, drawdown ranks, and relative symbol strength.  The goal was not to forecast the next candle but to identify whether a candidate entry had sufficient future favorable excursion after fees and limited adverse tail risk.
-
-For the final One4All LSTM holdout run, the sequence input was a 96-bar lookback, corresponding to eight hours of five-minute data.  The trade-decision horizon was four hours.  The chosen 96-bar context therefore included both recent local structure and a broader intraday regime context before the candidate timestamp.
-
-\subsection{Friction and simulator assumptions}
-
-The simulator used explicit round-trip fee assumptions, typically 20 bps, and modeled stops, target hits, timeout closes, realized loss, active days, entry gaps, and paper cash paths.  Candle-level simulation cannot prove prospective fill quality, queue priority, or latency behavior; for this reason the study rejected passive market making, triangular arbitrage, reinforcement-learning market making, and LLM-directed trading.
-
-\subsection{Label construction and first-touch exits}
-
-The experiments repeatedly found that unordered future extrema are misleading.  A future high above the target does not imply that a policy could survive the path before the high.  Later experiments therefore used first-touch labels.  For an entry at close price \(p_t\), net target \(g=30\) bps, fee assumption \(c\), stop \(s\), and four-hour horizon \(H\), the simulator defined
-\[
-p_{\mathrm{target}} = p_t\left(1 + \frac{g+c}{10{,}000}\right),
-\qquad
-p_{\mathrm{stop}} = p_t\left(1 - \frac{s}{10{,}000}\right).
-\]
-The forward path was scanned in chronological order.  If a candle low touched the stop before the target, the realized net was \(-(s+c)\) bps.  If a candle high touched the target first, the realized net was \(g\) bps.  If neither event occurred within \(H\), the exit used the horizon close:
-\[
-r_{\mathrm{timeout}} = 10{,}000\left(\frac{p_{t+H}}{p_t}-1\right)-c.
-\]
-Figure~\ref{fig:firsttouch} illustrates this label and exit rule.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.95\textwidth]{first_touch_labeling.pdf}
-  \caption{First-touch target/stop/timeout labeling.  This replaced the weaker unordered future-max target in later experiments.}
-  \label{fig:firsttouch}
-\end{figure}
-
-The after-min label used in the final One4All branch required the current bar to be after the recent four-hour low rather than exactly at the low.  Concretely, the candidate had to satisfy a distance-to-low gate and have bars-since-low in a bounded interval:
-\[
-\mathrm{dist\_to\_low}_{4h} \le 70 \bps,
-\qquad
-1 \le \mathrm{bars\_since\_low}_{4h} \le 12.
-\]
-The sell30 label then required both after-min status and first-touch success.  The expected-net head learned the realized first-touch net bps, and the tail head learned whether realized net fell below a configured loss-tail threshold.  The later sell30-outcome variant removed the after-min restriction and trained the entry head directly on first-touch +30 bps success across all bars.
-
-\section{Strategy Families}
-
-\subsection{Classical and tabular baselines}
-
-Early experiments tested cross-pair volume perturbation ideas, dip-peak rules, tabular classifiers, and local All4One refinements.  The best pre-deep-learning baseline was a cross-pair volume optimizer with +679.19 bps over 75 fills.  Tabular All4One min-loss refinements produced much larger validation returns, including +6294.39 bps over 82 fills, but these were explicitly validation-tuned and later failed frozen walk-forward tests.
-
-The first major lesson was that validation return alone was not enough.  A frozen All4One champion walk-forward across three recent one-month folds lost -4258.84 bps over 252 fills.  Acceptance filters such as logistic stop-loss filters, histogram-gradient-boosted filters, and TCN filters reduced damage in some slices but did not convert the strategy into a robust positive-expectancy policy.
-
-\subsection{All4One cascade}
-
-The All4One cascade used a multi-pair sequence selector plus separate outcome heads.  Its broad structure was:
-\begin{enumerate}[leftmargin=*]
-  \item a multi-pair LSTM selector consuming all ten-pair OHLCV+indicator history;
-  \item a high-MFE head estimating whether enough favorable excursion would occur;
-  \item a stop-risk or dynamic-stop head estimating loss or stop behavior;
-  \item a gate requiring sufficiently high buy probability, high-MFE probability, low stop-risk probability, and adequate predicted peak.
-\end{enumerate}
-
-Figure~\ref{fig:all4onearch} shows the architecture at the level used by the experiments.  The selector generated a candidate timestamp, pair, and expected peak.  The outcome heads then scored the selected candidate for favorable excursion and stop risk.  A final policy layer applied fixed or swept gates, optional market-breadth and symbol filters, and dynamic-stop parameters before sending accepted rows to the paper simulator.  The cascade was intentionally modular: changing the high-MFE head, stop-risk head, blacklist, or dynamic stop did not alter the safety boundary.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{all4one_cascade_architecture.pdf}
-  \caption{All4One cascade architecture.  The policy gate combines model scores with rule filters before paper-only simulation.}
-  \label{fig:all4onearch}
-\end{figure}
-
-This architecture produced useful diagnostics.  The market-breadth-blacklist policy, for example, found that a previously successful date cut could be generalized into a bad-regime condition: reject candidates when short-term market return and market breadth were both weak.  On the latest three-month validation slice, this policy returned +3828.80 bps with 87 fills and 60 wins / 27 losses.  However, applying the fixed blocker to the previous three-month window produced -1426.11 bps with 31 fills.  The blocker reduced realized loss and stop exits, but it did not produce positive out-of-sample return.
-
-\subsection{One4All single shared model}
-
-The One4All family used one shared model for all ten pairs.  A typical model consumed a lookback tensor
-\[
-X_t \in \mathbb{R}^{L \times F},
-\]
-where \(L\) is the lookback window and \(F\) contains cross-pair OHLCV and indicator features.  The current LSTM implementation applies layer normalization, a feed-forward projection, an LSTM stack, mean-pooling plus last hidden state pooling, residual FFN blocks, and multiple heads:
-\[
-z_t = \mathrm{FFN}\left([\mathrm{LSTM}_{\mathrm{last}}(X_t), \mathrm{mean}(\mathrm{LSTM}(X_t))]\right).
-\]
-Heads include per-pair entry/min probabilities, per-pair sell30 probabilities, expected peak, expected realized net, tail-loss probability, market confidence, and best-pair logits.
-
-The final LSTM outcome-head architecture used in the 30-day holdout had hidden size 128, three LSTM layers, residual FFN width 192, four residual FFN blocks, dropout 0.25, batch size 256, AdamW learning rate \(4.5\times 10^{-4}\), and four epochs.  Layer normalization, dropout, residual blocks, Adam, and decoupled weight decay are standard stabilizers for deep sequence training and regularization \citep{ba2016layernorm,srivastava2014dropout,he2016resnet,kingma2015adam,loshchilov2019decoupled}; their use here is therefore not a claimed novelty.  Training was capped at 50,000 sequences with a balanced positive/negative sampler.  The local balanced sampler was important: an earlier reused cap could select only positive market rows when positives exceeded the cap, creating a model that had seen too few no-trade examples.  The loss combined binary cross-entropy heads and smooth-\(L_1\) regression heads:
-\[
-\mathcal{L}
-= \lambda_{\min}\mathcal{L}_{\min}
-+ \lambda_{30}\mathcal{L}_{30}
-+ \lambda_{\mathrm{tail}}\mathcal{L}_{\mathrm{tail}}
-+ \lambda_m\mathcal{L}_{m}
-+ \lambda_p\mathcal{L}_{\mathrm{pair}}
-+ \lambda_{\mathrm{peak}}\mathcal{L}_{\mathrm{peak}}
-+ \lambda_{\mathrm{net}}\mathcal{L}_{\mathrm{net}}.
-\]
-For the final after-min holdout run, the main weights were \(\lambda_{\min}=0.30\), \(\lambda_{30}=1.25\), \(\lambda_{\mathrm{net}}=0.80\), \(\lambda_{\mathrm{tail}}=1.60\), \(\lambda_{\mathrm{pair}}=0.60\), \(\lambda_m=0.70\), \(\lambda_{\mathrm{peak}}=0.15\), and best-peak weight 0.10.  The tail loss was deliberately emphasized because prior experiments showed that high win rate was not enough when timeout losses were large.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{one4all_lstm_architecture.pdf}
-  \caption{One4All LSTM architecture used for the latest after-min and sell30-outcome experiments.  One shared sequence representation emits all pair-specific and market-level heads.}
-  \label{fig:one4allarch}
-\end{figure}
-
-Multiple target definitions were tested:
+Evidence strength has two separate dimensions:
 \begin{itemize}[leftmargin=*]
-  \item \textbf{Min/max labels:} whether the current timestamp was a local dip/minimum and whether each pair later reached a modeled max.
-  \item \textbf{False-min/false-max heads:} staged retraining where initial model outputs were added as features or targets to learn bad predicted points.
-  \item \textbf{First-touch labels:} whether a paper entry could hit +30 bps net before timeout or stop.
-  \item \textbf{After-min labels:} entries after the exact low, avoiding the impossible requirement of buying exactly at the minimum.
-  \item \textbf{Outcome heads:} expected realized net bps and tail-loss probability.
-  \item \textbf{Sell30-outcome labels:} a direct barrier target for whether any selected pair could sell +30 bps within the next four hours.
+  \item \textbf{Artifact support:} raw summary/trade/model records, narrative-only records, or missing inputs.
+  \item \textbf{Data status:} frozen prospective, model-specific later-period, exposed/consumed diagnostic, or descriptive control.
 \end{itemize}
-
-The best validation pocket in this branch was the after-min outcome-head risk-strong profile, with +1478.30 bps over 63 fills.  The same family could not meet a two-trades-per-day design constraint while remaining positive.  High-coverage profiles remained negative, and the 30-day holdout rejected the branch.
-
-\subsection{Deep-learning architecture variants}
-
-The study tested recurrent, convolutional, transformer, and hybrid sequence models.  LSTMs are natural candidates for financial sequences \citep{hochreiter1997lstm,fischerkrauss2018deep}, and recent surveys emphasize that deep time-series models must be judged by the target, horizon, loss, and deployment protocol rather than by architecture name alone \citep{sezer2020financial,lim2021timeseries}.  The experiments here showed the same pattern: target definition and validation protocol mattered more than architecture novelty.  Transformer models improved some pair-max AUCs but did not improve trade selection.  A causal 1D CNN found small high-win pockets but was too sparse.  Robust FFN+LSTM and stop-heavy variants reduced certain losses but remained negative.  Table~\ref{tab:dl} summarizes the main deep-learning results.
+An artifact-backed result is not automatically pristine, and a chronologically later interval is not untouched if it influenced earlier architecture or policy choices.  Table~\ref{tab:provenance} records the local audit status.  Missing empirical inputs are never replaced with fallback numbers.
 
 \begin{table}[htbp]
   \centering
-  \caption{Selected deep-learning results.  Positive validation pockets did not imply deployable strategies.}
-  \label{tab:dl}
-  \resizebox{\textwidth}{!}{\input{tables/dl_results.tex}}
+  \caption{Artifact provenance after the July 20 fail-closed audit.}
+  \label{tab:provenance}
+  \resizebox{\textwidth}{!}{\input{tables/artifact_provenance.tex}}
 \end{table}
 
-Figure~\ref{fig:dlresults} visualizes the same pattern: the best validation bars came from sparse or tuned profiles, while the frozen 30-day holdout variants were negative.
+Figure~\ref{fig:chronology} puts the four artifact-backed campaigns on one calendar and then enlarges the 2026 boundaries that would otherwise be visually negligible.  The distinction between fit, selection, consumed historical evidence, model-specific later periods, and an unchanged frozen specification is part of the experimental result: chronological order alone does not make a period independent of prior research decisions.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.92\textwidth]{dl_family_results.pdf}
-  \caption{Deep-learning outcomes across LSTM, CNN, Transformer, FFN+LSTM, and holdout variants.  The holdout results are materially worse than the tuned validation pockets.}
-  \label{fig:dlresults}
+  \includegraphics[width=\textwidth]{evidence_chronology.pdf}
+  \caption{Chronology and data-status audit, drawn on a common calendar scale.  Panel A maps the artifact-backed mandatory-daily, local-extrema, paired-daily, and rotation campaigns; colored spans distinguish fitting/history, adaptive selection or consumed data, model-specific later evaluation, and the unchanged July specification.  Panel B enlarges April--July 2026, including the dual use of April--June for final cross-family choice among at least 946 enumerated candidates and final refitting through June 30, the 19-cycle July freeze, the 12-day model-reload extension, and the archival One4All interval.  The hatched One4All span is an invalidated diagnostic---not holdout evidence---because of prior architecture exposure, an unpurged four-hour label horizon, same-close entry, and absent raw result directories.  The figure reports experimental contracts and evidence status, not policy returns.}
+  \label{fig:chronology}
 \end{figure}
 
-\subsection{Slow regime rotation}
+\subsection{Audited experimental contracts}
 
-After repeated intraday failures, a slower spot-only regime-rotation baseline was tested.  The core rule was simple: if the prior equal-weight market return was positive, select the prior-period winner for the next monthly holding window; otherwise, abstain.  This connects to the long literature on momentum \citep{jegadeesh1993returns,moskowitz2012time}, though this implementation is a research artifact rather than an investment recommendation.
+Table~\ref{tab:contracts} supplies the operational detail behind the chronology: universe and bar size, target construction, support, exact fit/selection/evaluation roles, execution timing, cost stress, search budget, benchmark, and final evidence status.  The rows deliberately retain family-specific return semantics instead of implying that all five campaigns share one simulator.  The archival One4All row is included to make its exclusion auditable, not to restore it to the quantitative result set.
 
-Unlike the 5-minute entry models, monthly rotation was positive in multiple causal tests.  A simple monthly momentum baseline returned +132109.23 bps over 13 trades in the available local sample.  A causal calibration-six selector returned +76884.02 bps over 9 trades, and generalized 27-month/15-minute rotation returned +49662.14 bps over 10 trades.  These results are far less frequent and remain concentrated, but they were more robust than the high-frequency strategy families.
+\begin{center}
+  \captionsetup{hypcap=false}
+  \captionof{table}{Experimental contracts and evidence status used in the July 20 audit.  Cost labels are round-trip assumptions: the intraday campaigns deduct them per completed cycle, paired daily applies half at each executed side multiplicatively, and rotation applies half per unit of one-way turnover.  Support counts refer to policy cycles or label-valid observations as identified in each row; heterogeneous returns should not be ranked across rows.}
+  \label{tab:contracts}
+\end{center}
+\begingroup
+\renewcommand{\theHtable}{contract-internal-\arabic{table}}
+\input{tables/experimental_contracts.tex}
+\addtocounter{table}{-1}
+\endgroup
 
-\section{Training and Calibration Methodology}
+\section{Data, Labels, and Simulation Assumptions}
 
-\subsection{Single-shot supervised training}
+\subsection{Data and universes}
 
-The earliest deep-learning controls used a single chronological train/validation split.  For example, a One4All LSTM trained on the latest 12 months and validated on the latest 3 months used a 72-bar lookback, two LSTM layers, hidden size 64, FFN width 128, three residual FFN blocks, focal loss for rare-positive buy labels, and balanced sequence caps.  This produced the best early One4All validation result, +1320.39 bps over 41 fills, but it was validation-tuned because the acceptance thresholds were selected on the same validation interval.
-
-Single-shot training was useful for model comparison.  It established that the LSTM was stronger than the tested Transformer variants for paper trade selection, even when the Transformer improved some label AUCs.  It also showed that a causal 1D CNN could find very sparse high-win pockets, suggesting that local temporal motifs existed but did not scale to high coverage.
-
-\subsection{Staged continuous training}
-
-The staged One4All protocol was designed to approximate a production retraining cadence without using future data.  It consisted of:
-\begin{enumerate}[leftmargin=*]
-  \item old-history pretraining to learn broad representations;
-  \item recent one-year fine-tuning before validation began;
-  \item rolling three- or four-month refreshes before each validation block;
-  \item frozen evaluation on the next unseen 15-day block;
-  \item repeated forward movement through the latest 90 days.
-\end{enumerate}
-This lifecycle was methodologically conservative but empirically negative.  The practical staged run lost -1762.66 bps over 191 fills with 94 wins / 97 losses.  Target-safe max labels slightly improved win rate but worsened return.  Removing old-history pretraining made the result worse, so stale long-history pretraining was not the main cause.
-
-\subsection{Weekly two-week retraining}
-
-The weekly harness trained fresh short-window outcome heads on the previous two weeks and evaluated the next week.  Fixed gates were often weak or negative, while retrospective threshold grids showed that some signal existed.  This led to causal threshold selection: choose thresholds on prior week(s), freeze them, and evaluate the next unseen week.  The weekly two-week causal threshold v1 produced +1394.51 bps over 68 fills, while the two-fold calibration version produced +955.49 bps over 65 fills.  These were among the cleaner intraday positive results, but they were still sparse and did not overturn the broader high-frequency instability.
-
-\subsection{Thirty-day holdout calibration}
-
-The final One4All holdout protocol was the strictest intraday test.  The model trained only on the 12 months before calibration.  The immediately preceding 3 months were used to choose rank columns, top-\(N\) coverage, stops, target multipliers, and score thresholds.  The selected profiles were then applied frozen to the latest 30 days.
-
-The calibration sweep considered ranking signals such as selected-pair score, outcome-quality score, precision-stack score, sell/expected-tail score, expected-tail utility, predicted expected net bps, and predicted sell30 probability.  It varied top-\(N\) coverage, stop losses from 60 bps through 180 bps plus no-stop diagnostics, and fixed +30 bps or predicted-peak target modes.  The promotion rule required positive holdout return, at least 60 trades in 30 days, and wins greater than losses.
-
-This protocol rejected both tested target modes.  The after-min model's primary calibration-selected profile lost -784.88 bps on holdout, and the only high-coverage after-min profile reaching 60 trades lost -3389.87 bps.  The sell30-outcome variant lost -2135.32 bps.  The failure was therefore not a simple missing-threshold problem.
-
-\section{Validation Protocols}
-
-The evaluation gradually moved from validation-tuned experiments to more causal protocols:
-\begin{enumerate}[leftmargin=*]
-  \item \textbf{Single validation slice:} train on prior history and optimize thresholds on the latest validation period.  This found many positive pockets but is highly vulnerable to overfit.
-  \item \textbf{Frozen walk-forward folds:} train or tune on past folds, then evaluate the next unseen fold.
-  \item \textbf{Weekly two-week retraining:} train on recent two-week windows and evaluate the next week.
-  \item \textbf{Causal threshold selection:} choose thresholds using previous folds, freeze, then evaluate unseen data.
-  \item \textbf{Latest 30-day holdout:} train on the 12 months before calibration, select profiles on the immediately preceding 3 months, then apply frozen profiles to the latest 30 days available locally.
-\end{enumerate}
-
-The final holdout split was:
+All campaigns use public Binance Spot klines.  A kline contains open, high, low, close, volume, timing, and activity fields but not the within-bar transaction path \citep{binance2026klines}.  The main artifact-backed intraday campaigns use:
 \begin{itemize}[leftmargin=*]
-  \item training: 2025-02-21 18:15 UTC to 2026-02-22 00:15 UTC;
-  \item calibration: 2026-02-22 00:15 UTC to 2026-05-24 07:45 UTC;
-  \item holdout: 2026-05-24 07:45 UTC to 2026-06-23 07:45 UTC.
+  \item three-pair five-minute local-extrema data (BTCUSDT, ETHUSDT, SOLUSDT), March 2025--July 12, 2026;
+  \item ten-pair one-minute mandatory-daily data (ADA, AVAX, BNB, BTC, DOGE, ETH, SHIB, SOL, TRX, and XRP against USDT), March 2025--July 19, 2026;
+  \item BTCUSDT and ETHUSDT daily candles for the paired-extrema adaptation, June 2021 through the terminal open on July 1, 2026, with outcomes scored through June;
+  \item ten-pair daily candles for the consumed rotation control, June 2021 through the same July 1, 2026 terminal open.
 \end{itemize}
-The 30-day holdout was never used to select thresholds, rank columns, stops, target multipliers, or top-\(N\) coverage.
+The universes are not mutually controlled.  Longer-history availability and mechanical volume screening may introduce survivorship or selection bias, especially in rotation results.
+
+\subsection{Costs and execution semantics}
+
+Costs are assumptions, not measured realized commissions.  Legacy One4All diagnostics deduct 20 bps once per completed cycle.  The artifact-backed July local-extrema and mandatory-daily policies use a flat all-in 31-bps primary deduction per completed cycle.  The paired daily study treats 31 bps as a round trip and applies 15.5 bps multiplicatively at each executed side, including terminal liquidation; its buy-and-hold benchmark is cost-matched.  The rotation control likewise treats 31 bps as a round trip, but charges half-cost per unit of one-way rebalance turnover rather than a flat cycle deduction.  Local extrema and paired daily use 21/51-bps lower/upper stresses; rotation replays unchanged targets under the same round-trip labels; the prospective selector uses 20/51 bps.  Binance's published regular-user Spot schedule lists 0.100\% per maker or taker side, while actual commission depends on account, symbol, side, order type, and discounts \citep{binance2026fees,binance2026commission}.  The 21-bps floor roughly represents two 10-bps sides plus a 1-bps buffer; 31 and 51 bps add 10 and 30 bps of stress.  These are not measured decompositions of fee, spread, slippage, latency, impact, queue position, partial fills, or missed fills.
+
+Artifact-backed July intraday policies decide from completed bars and enter at the next one-minute or five-minute open.  The daily adaptation also executes at the next daily open.  Stops and targets are evaluated from OHLC bars.  Across-bar ordering is chronological.  When target and stop are both reachable within one bar, their true order is unknowable from OHLCV; the simulators therefore use an adverse stop-first tie rule rather than assigning a favorable synthetic path.
+
+For an executable entry price $p_e$, gross target $g$, gross stop $s$, completed-cycle cost $c$, and timeout $H$, the net target and stop outcomes are $(g-c)$ and $-(s+c)$ bps.  A timeout closes at the horizon price $p_H$:
+\[
+r_{\mathrm{timeout}}=10{,}000\left(\frac{p_H}{p_e}-1\right)-c.
+\]
+Each reported return states whether it is compounded portfolio return, cash-cycle advantage versus continuous holding, or a benchmark comparison.
+
+\section{Experimental Campaigns}
+
+\subsection{Frozen mandatory-daily prospective campaign}
+
+The strongest later-period test uses a candidate whose within-family configuration was selected on January--March validation.  Before the July freeze, however, at least 946 enumerated candidates across eight July 9 mandatory-action campaign summaries---plus earlier searches---had been compared on April--June outcomes; the final candidate was chosen as the least-negative across those families.  After that choice, the frozen specification was refit through June 30, so April--June served both as consumed cross-family selection data and as part of the final fit.  The July result is prospective only conditional on that extensive adaptive history.  One ExtraTrees realized-net regressor ranks the ten-pair universe after the candle timestamped 16:00 UTC has completed, enters at the 16:01 open, holds at most four hours, and uses a +100-bps gross target and -150-bps gross stop.  The policy must select exactly one pair.  July 1--7 was evaluated once; on July 20, the exact stored model (SHA-256 \texttt{484d501b...f2eae}) evaluated the disjoint July 8--19 segment.  No universe, feature, target, stop, time, threshold, model, training cutoff, or cost changed.
+
+\subsection{Local-minimum and local-maximum campaigns}
+
+The three-pair campaigns use 48 completed five-minute bars of causal OHLCV, activity, indicator, price-location, and clock features.  For a radius $b\in\{6,12,24\}$ bars (30, 60, or 120 minutes on \emph{each} side), bar $t$ is a positive minimum/maximum only if its low/high is the extremum over the centered $2b+1$ span and the next $b$ bars contain at least a 40-bps rebound/pullback.  A paper action enters at the next open, scans target and stop for $b$ bars, and otherwise times out at the following open.  A validation-only scout freezes $b$.  Fourteen tabular and sequence variants then use that window: logistic regression, weighted linear SVM, random forest, histogram gradient boosting (HGB), Gaussian Bayes, MLP, CNN, GRU, LSTM, Transformer, CNN--GRU, attention CNN--LSTM, a price-location-attention hybrid, and GRU-feature boosting.
+
+Training ends March 31, validation covers April--June, and the short model-specific evaluation covers July 1--12.  Label horizons are purged at boundaries.  Each model scans thresholds at up to 14 validation-score quantiles, with at least 30 validation cycles required for an eligible choice.  No window or model passed the predeclared positive-return/mean-return/drawdown gate; the attention CNN--LSTM is a least-loss diagnostic, not a validated candidate.  For minima, the policy enters next-open with +60/-50-bps gross target/stop.  For maxima, an already-held Spot position is sold next-open and later repurchased; reported return is cash-cycle advantage versus continuous holding, not short P\&L.  Each direction evaluates 238 validation policy combinations before the July slice.  The short July slices are model-specific/consumed rather than project-wide pristine; the minimum artifact specifically notes July 1--7 exposure.
+
+\subsection{Gurgul-inspired daily adaptation}
+
+From completed day $t$, the adaptation predicts separately whether the open of day $t+1$ is a BTC or ETH minimum/maximum over a symmetric $2w+1$-open span, where $w\in\{7,14,21\}$ days.  Fifteen family/window profiles are compared over seven expanding quarterly folds.  Absolute strategy return selected the 14-day HGB proxy even though its median cross-validation excess versus buy-and-hold was -18.60 percentage points.  A final April--June 2025 calibration freezes a common 0.80 score threshold; the model-specific July 2025--June 2026 period is then scored once.  Label horizons mature $w$ days after the target and are purged, signals execute next daily open, two equal sleeves start in cash, and the policy neither shorts nor borrows.  At the primary round-trip assumption, each executed buy or sell applies a multiplicative 15.5-bps side cost; terminal liquidation and the equal-weight BTC/ETH benchmark use the same convention.  Public OHLCV replaces the source paper's multimodal variables, and HGB/TFT-inspired models are proxies rather than exact XGBoost/TFT implementations.
+
+\subsection{Consumed slow-rotation control}
+
+The slow control selects among 240 past-only monthly policies using twelve trailing calibration months and next-open execution.  Its audited sample contains 45 scored months and primary 31-bps cost.  All dates are consumed historical evidence.  The control is included to show that a positive historical path can still fail a promotion audit because of sparse activity, concentration, universe bias, and absence of a prospective lock.
+
+\subsection{Archival One4All diagnostic}
+
+An earlier shared ten-pair LSTM used 96 five-minute bars, three LSTM layers, residual feed-forward blocks, and entry, target-touch, expected-net, tail-risk, market, and pair heads.  Its final sweep searched 3,996 rank/top-(N)/stop/target combinations.  Experience records report negative calibration-to-later-period translation, but this revision does not treat its values as confirmatory quantitative evidence.  Section~\ref{sec:forensic} explains why.
 
 \section{Results}
 
-Table~\ref{tab:selected} collects representative strategy-family outcomes.  It deliberately includes failures because those failures shaped the final decision.  The table separates validation-tuned pockets from walk-forward, out-of-sample, and holdout evidence.
+\subsection{Artifact-backed evidence ledger}
+
+Table~\ref{tab:evidence} reports heterogeneous results without pretending they are a controlled horse race.  Period, cost, support, return definition, and data status are explicit.
 
 \begin{table}[htbp]
   \centering
-  \caption{Representative results across strategy families.  Returns are paper-simulator basis points, not live trading results.}
-  \label{tab:selected}
-  \resizebox{\textwidth}{!}{\input{tables/selected_results.tex}}
+  \caption{Artifact-backed results.  Metrics differ by policy and are not directly rank-comparable.}
+  \label{tab:evidence}
+  \resizebox{\textwidth}{!}{\input{tables/artifact_backed_evidence.tex}}
 \end{table}
 
+The unchanged mandatory selector is the clearest later-period result, conditional on the predecessor search disclosed above.  At 31 bps, July 1--19 compounded 100 USDT to 93.2815 USDT: -671.85 bps over 19 cycles.  Only 3 cycles were positive and mean net was -36.40 bps/cycle.  Conditional on independent Bernoulli trials, the descriptive Clopper--Pearson 95\% interval is 3.4--39.6\%; consecutive market-linked cycles need not satisfy that assumption.  The disjoint July 8--19 extension alone lost -354.28 bps with 3 wins and 9 losses.  The reporting cutoff and sample size were not preregistered, so this interim sample cannot estimate stable performance; it nevertheless supplies no positive later-period evidence.
+
+Figure~\ref{fig:prospective-july} exposes every selected day instead of reducing the campaign to one endpoint.  At the primary cost, the daily outcomes ranged from -134.75 to +69.00 bps.  TRXUSDT was selected in 9 of 19 cycles and contributed -334.28 summed net bps; the attribution is descriptive and non-compounded, but it makes the policy's selection concentration visible.  The three cost paths remain negative, ending at 95.2579, 93.2815, and 89.7873 USDT under 20, 31, and 51 bps, respectively.
+
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{strategy_return_fill_scatter.pdf}
-  \caption{Return/fill frontier across selected strategy families.  The large positive slow-rotation returns use a symlog axis; they should be interpreted as a different low-frequency regime from the intraday models.}
-  \label{fig:frontier}
+  \includegraphics[width=\textwidth]{prospective_july_dashboard.pdf}
+  \caption{Unchanged mandatory-daily selector on all 19 July 2026 cycles.  Panel A recomputes continuous paper equity from the two stored trade segments under 20-, 31-, and 51-bps completed-cycle costs; the vertical divider marks the July 8 start of the disjoint extension, which reloads the same stored model without retuning.  Panel B plots every 31-bps cycle, including its selected pair and the -36.40-bps sample mean (3 positive, 16 negative).  Panel C sums 31-bps outcomes by selected symbol and reports each symbol's cycles and wins; these sums are an attribution, not separately investable or compounded portfolios.  The policy must choose one pair per day, and the 19-cycle path is frozen-specification evidence only conditional on extensive April--June cross-family selection; the cutoff and sample size were not preregistered.}
+  \label{fig:prospective-july}
 \end{figure}
+\clearpage
 
-The broad empirical pattern is:
+\subsection{Prediction--policy disconnect}
+
+Table~\ref{tab:disconnect} aligns event discrimination with each model's paper-policy result.  The two post-hoc detector rows are diagnostic and cannot replace the validation-selected models.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Rare-event ranking versus economic policy value at 31 bps.  AP is average precision and Prev. is event prevalence.}
+  \label{tab:disconnect}
+  \resizebox{\textwidth}{!}{\input{tables/prediction_policy_disconnect.tex}}
+\end{table}
+
+Figure~\ref{fig:local-extrema} expands the five-row summary into the complete 28-model local campaign.  It shows all fourteen architectures in each direction, so the selected attention CNN--LSTM and any high-AP or high-gross evaluated point can be judged against the full searched family.  No minimum or maximum model had a gross mean large enough to clear the 21-bps floor.  The exact uniform costs that set the selected observed compounded paths to zero were only 10.9616 and 12.0690 bps for minima and maxima, respectively; these are realized-sample break-even summaries of 9 and 15 cycles, not estimates of attainable future costs or edge.
+
+The selected minimum and maximum models won 5/9 and 8/15 cycles.  Under the same independent-Bernoulli simplification, their descriptive Clopper--Pearson 95\% win-rate intervals are 21.2--86.3\% and 26.6--78.7\%.  Their arithmetic gross mean advantages were 11.11 and 12.21 bps/cycle, close to but slightly above the exact compounded break-even costs because arithmetic averaging ignores path compounding.  Both advantages were below the 21-bps stress and therefore negative before the primary 31-bps assumption.  Win count alone hid asymmetric target/stop geometry.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{local_extrema_dashboard.pdf}
+  \caption{Complete local-extrema model and policy audit.  Panels A and B show all 14 minimum and all 14 maximum models on the July 1--12 model-specific evaluation: average precision is plotted against gross mean cycle advantage, marker area encodes completed-cycle support, model-family markers expose architecture class, and the validation-selected attention CNN--LSTM is identified separately from other evaluated models.  Event prevalence is 1.418\% for minima and 1.603\% for maxima; horizontal 21/31/51-bps lines show the uniform completed-cycle costs a gross mean would need to exceed.  Panel C reports the validation-only 30/60/120-minute window scout that froze the label radius before model comparison.  Panel D compounds the selected observed cycles at 0, 21, 31, and 51 bps and marks exact zero-return costs of 10.9616 bps (9 minimum cycles) and 12.0690 bps (15 maximum cycles).  These short, model-specific July slices were exposed to project-level research and do not provide independent model-selection or promotion evidence.}
+  \label{fig:local-extrema}
+\end{figure}
+\clearpage
+
+The paired daily adaptation sharpens the same point.  Minimum event AUC/AP/prevalence was 0.8742/0.1341/2.983\%; maximum was 0.8962/0.1158/2.131\%.  Yet six of seven completed cycles lost.  At 31 bps, portfolio return was -44.30\%, versus -41.20\% for buy-and-hold, an excess of -3.10 percentage points.  Lowering cost to 21 bps changed the strategy return only to -44.10\%, so fees alone do not explain the failure.  Across the seven realized cycles, the sole positive cycle returned +15.55\%, while the worst returned -29.56\%; terminal-open liquidation is included in the reported path.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{paired_daily_dashboard.pdf}
+  \caption{Gurgul-inspired OHLCV-only daily adaptation.  Panel A relates median buy-and-hold excess to compounded return for all 15 profiles over seven expanding folds; the absolute-return-selected 14-day HGB proxy had -18.60 percentage points median excess.  Panel B separates strategy return from benchmark return by fold.  Panel C traces 366 daily marks from July 2025 through June 2026 under a 31-bps round-trip convention applied as 15.5 bps multiplicatively per executed side; the 21--51-bps envelope and BTC/ETH hold benchmark are cost-matched.  Up/down triangles denote buy/sell and blue/purple denote BTC/ETH.  Panel D reports all seven completed cycles (six negative), distinguishing terminal exits.  From 100 USDT, terminal values are 55.70 for the strategy and 58.80 for hold.  This two-sleeve public-OHLCV proxy is not a reproduction of the source paper's multimodal models.}
+  \label{fig:paired-daily}
+\end{figure}
+\clearpage
+
+\subsection{Adaptive search and the positive rotation control}
+
+Table~\ref{tab:search} makes the researcher's degrees of freedom visible.  These counts rule out treating a best validation row as an independent discovery.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Adaptive search ledger.  The prospective extension introduces no new choice.}
+  \label{tab:search}
+  \resizebox{\textwidth}{!}{\input{tables/adaptive_search_ledger.tex}}
+\end{table}
+
+The consumed rotation baseline is historically positive: +313.01\% under the 31-bps round-trip turnover convention over 45 scored months, compared with +78.69\% for equal-weight hold.  It is not promotion evidence.  Only 15 months were target-active, 8 of 21 traded months were positive, and November 2024 returned +160.422\% and supplied 67.48\% of total net log gain.  Removing that month lowers reconstructed terminal wealth from 413.01 to 158.59 USDT.  A predeclared two-asset cap reduced maximum drawdown from -48.38\% to -38.69\%, but also reduced full-path wealth to 350.22 USDT; its November return was +90.954\%, largest-month log-gain share was 51.61\%, and leave-one-month-out terminal wealth was 183.40 USDT.  Cap-minus-baseline log return was -0.164925, with a one-sided 90\% four-month moving-block lower bound of -0.738153.  Concentration, sparse support, consumed data, and mechanical universe selection leave both profiles at \texttt{NO\_TRADE}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{rotation_control_dashboard.pdf}
+  \caption{Consumed slow-rotation control.  The primary 31-bps round-trip label is charged as half-cost per unit of one-way turnover.  Panel A shows 1,370 common daily timestamps per series; terminal wealth is 413.01 USDT (baseline), 350.22 (two-asset cap), 178.69 (equal-weight hold), and 100 (no trade).  Panel B shows -48.38\%/-38.69\% maximum drawdowns for baseline/cap.  Panel C reports all 45 monthly returns for each profile, exposing November 2024 concentration (+160.422\%/+90.954\%).  Panel D omits each month in turn; removing November leaves 158.59/183.40 USDT.  All data are consumed; a twelve-month trailing selector compared 240 policies, and sparse activity, universe screening, and 67.48\%/51.61\% largest-month log-gain shares preclude deployment.}
+  \label{fig:rotation-control}
+\end{figure}
+\clearpage
+
+\section{Forensic Audit of the Nominal One4All Holdout}
+\label{sec:forensic}
+
+The previous manuscript called May 24--June 23 an unseen 30-day holdout.  That language was too strong for four reasons:
+\begin{enumerate}[leftmargin=*]
+  \item overlapping dates had already influenced the June 28 after-min outcome-head architecture;
+  \item the runner built four-hour future labels before splitting and did not purge up to 48 five-minute rows at train--calibration or calibration--test boundaries;
+  \item the simulator decided from the completed candle and filled at that same close, an optimistic convention without a market-on-close execution mechanism;
+  \item the two claimed result directories are absent locally, while the earlier publication script silently substituted hard-coded summaries, loss counts, and synthetic fallback-generated equity paths.
+\end{enumerate}
+
+The period was frozen with respect to the final profile sweep, but it was not globally untouched and its boundary was overlapped.  This revision therefore calls it a \emph{repartitioned archival diagnostic}.  Its hard-coded result table, holdout-collapse figure, loss-asymmetry fallback, and synthetic fallback-generated rotation paths were removed.  The new asset pipeline fails if any required empirical input is missing.  A future quantitative reuse would require restored immutable artifacts and a rerun with complete-horizon masks, a four-hour label-horizon purge at both split boundaries, next-open entry, fixed seeds, and a predeclared promotion gate.
+
+This correction also changes the role of the earlier 60-trade row.  It was a post-hoc coverage diagnostic among calibration-selected profiles, not the primary frozen profile.  It cannot serve as independent evidence that one more threshold would have solved or disproved the strategy.
+
+\section{Interpretation}
+
+\subsection{Event annotation is not policy value}
+
+The results do not show that extrema are intrinsically unpredictable.  Some detectors rank completed extrema well.  They show that the tested annotation targets do not align with the value of the executed actions.  Minimum labels reward recognizing a bar near a completed local low; entry value depends on the next open and subsequent target/stop/timeout path.  Maximum labels reward peak annotation; an exit decision depends on the value of holding versus entering cash and later repurchasing.  The paired daily policy further depends on state, signal conflict, long delays, and terminal liquidation.  This is a predict-then-optimize failure, not merely an AUC failure.
+
+\subsection{Coverage can destroy a sparse edge}
+
+Mandatory daily selection guarantees activity but removes abstention.  The 19-day result shows what happens when the chosen action is negative on average.  Earlier sparse validation pockets cannot be compared directly because they used other periods and search budgets, but they motivate a future selective-risk design: predeclare a cash action, calibrate acceptance on past-only data, and report the full coverage--risk curve rather than one favorable threshold.
+
+\subsection{Why the result does not contradict positive studies}
+
+Bysik and \mbox{\'{S}lepaczuk} find selected profitable hourly BTC policies after a cost-aware filter \citep{bysik2026costs}.  The difference may reflect horizon, universe, features, model, assumed cost, turnover, and selection protocol.  Their finding prevents a universal ``crypto ML cannot work'' conclusion; the present evidence supports only the contextual statement that these intraday multi-pair extrema and mandatory-action policies did not establish positive value.
+
+\section{Threats to Validity}
+
+\paragraph{Internal validity.}
+The archival One4All diagnostic has known four-hour boundary overlap and same-close entry; it is not used as confirmatory evidence.  OHLC bars obscure intrabar ordering.  All candle simulations omit spread, slippage, latency, queue priority, partial fills, outages, and market impact.  Source-exchange corrections or delistings may change reconstructed samples.
+
+\paragraph{Statistical validity.}
+Search budgets are large, many deep models use one seed, and support is small: 19 later-period daily cycles, 9/15 selected local-extrema cycles, and 7 paired daily cycles.  The final July selector also followed at least 946 enumerated cross-campaign comparisons on April--June, and its reporting cutoff was not preregistered.  Consecutive cycles may be serially dependent, so the binomial intervals are descriptive under an independence model rather than exact time-series uncertainty statements.  No formal family-wise multiple-testing correction is claimed, and the heterogeneous campaigns do not support a pooled significance test.  The rotation block bootstrap addresses one predeclared paired comparison only.
+
+\paragraph{Construct validity.}
+ROC AUC measures ranking, not calibration or economic utility.  Balanced sampling and weighted losses do not make scores calibrated probabilities.  The paper therefore uses ``score'' unless calibration was measured and reports AP/prevalence for rare labels.  Transaction-cost stress labels are assumptions rather than realized all-in costs, and their application is campaign-specific: flat per completed intraday cycle, multiplicative half-cost per paired-daily side, or half-cost per unit of rotation turnover.
+
+\paragraph{External validity.}
+Results are specific to Binance Spot, selected USDT pairs, particular historical regimes, long-only/full-cash policies, and candle features.  Mechanical universe selection can introduce survivorship and look-ahead bias.  The Gurgul-inspired campaign cannot make claims about the source paper's multimodal specification.
+
+\paragraph{Reproducibility.}
+The arXiv source bundle compiles the manuscript and contains audited tables and figures, but raw candles and large checkpoints are excluded.  A full companion release still needs a tagged immutable repository/archive, environment lock, public-download manifests, configuration hashes, and all cited result summaries.  Exact dates and symbols alone are insufficient to recreate an identical snapshot.
+
+\section{AI Assistance, Skills, and Reproducibility}
+\label{sec:ai-assistance}
+
+\subsection{Disclosure and responsibility}
+
+The model campaigns completed through July 14 and the unchanged frozen-model extension executed on July 20 were produced by scripted fixed-seed model runs and deterministic simulators.  On July 20, the author used the OpenAI Codex agent environment (GPT-5 family; the exact service build was not recorded in the workspace interface) to continue the literature review, commission separately tasked manuscript/method/reference critique passes, trace claims to local artifacts, orchestrate the frozen extension, write audit code, revise LaTeX, and prepare the source package.  This disclosure is motivated by scholarly transparency guidance and general AI risk-management principles \citep{zielinski2024chatbots,nist2024genai}; it does not claim full WAME conformance because a full prompt transcript and exact service build were not retained.
+
+The author supplied the research objective, repository instructions, safety boundary, and final publication authority.  Agent outputs were not accepted as evidence by themselves: values were reconciled against JSON/CSV/model files, scripts were compiled or tested, figures were regenerated fail-closed, and separately tasked agents challenged chronology and citations.  This process found substantive errors in the earlier draft, including the overstated ``unseen'' label and silent plot fallbacks.  No conversational prompt transcript is claimed as an immutable research artifact; durable instructions, skills, execution plans, audit outputs, and experience documents are retained instead.
+
+\subsection{Project-local skills used in this revision}
+
+The repository's \path{.agents/skills/} directory codifies repeatable procedures.  Five skills were used in this July 20 revision; the shadow-supervisor skill exists for sanitized runtime review but was not used to generate, evaluate, or write the economic results.
+
+\begin{table}[htbp]
+  \centering
+  \caption{AI-agent skills and their actual role in this manuscript revision.}
+  \label{tab:skills}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.56\textwidth}}
+    \toprule
+    Skill & Use and boundary \\
+    \midrule
+    \mbox{\texttt{research-evidence-}}\linebreak\mbox{\texttt{synthesis}} & Located reports, summaries, trade files, and experience memory; separated positive controls, diagnostics, and rejected evidence. \\
+    \mbox{\texttt{chronological-validation-}}\linebreak\mbox{\texttt{audit}} & Exposed prior date reuse, the missing four-hour purge, same-close entry, search-budget issues, and overstrong promotion language. \\
+    \mbox{\texttt{experience-memory-}}\linebreak\mbox{\texttt{curator}} & Appended the frozen July 8--19 extension, exact artifacts, assumptions, negative result, and next decision. \\
+    \mbox{\texttt{manuscript-}}\linebreak\mbox{\texttt{evidence-update}} & Rewrote claims from verified evidence, preserved \texttt{NO\_TRADE}, and removed unsupported figures and paths. \\
+    \mbox{\texttt{arxiv-source-package}} & Checks metadata, referenced files, TeX compilation, and the minimal source ZIP; it cannot submit for the author. \\
+    \mbox{\texttt{shadow-supervisor-review}} & Not used in the economic experiments or this evidence synthesis; reserved for sanitized, advisory, shadow-only runtime summaries. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Auditable files}
+
+The core revision script is \path{latex-publication/scripts/audit_empirical_evidence.py}.  It has no numeric fallbacks and reconciles counts, compounded returns, costs, exact binomial intervals, the prospective model hash, rotation concentration, and missing narrative-only inputs.  Its source records include:
 \begin{itemize}[leftmargin=*]
-  \item \textbf{Validation-tuned intraday strategies can look very strong.}  All4One min-loss and market-breadth-blacklist profiles produced high validation returns.
-  \item \textbf{Frozen intraday strategies usually failed.}  Frozen All4One, prior-window breadth validation, staged One4All, and the latest 30-day holdout were negative.
-  \item \textbf{Sparse precision pockets exist.}  One4All and CNN branches found occasional high-win pockets, but too few for the two-trades-per-day objective.
-  \item \textbf{High trade count amplified weak labels.}  Attempts to force frequency produced more losses or larger realized drawdowns.
-  \item \textbf{Slow rotation was the most robust research baseline.}  It was not an intraday solution, but it survived causal selection better than the 5-minute entry models.
+  \item \path{labs/results/all4one-1m-july-prospective-20260709/};
+  \item \path{labs/results/all4one-1m-july-prospective-extension-20260720/};
+  \item \path{labs/results/local-minima-model-comparison-20260714/};
+  \item \path{labs/results/local-maxima-model-comparison-20260714/};
+  \item \path{labs/results/gurgul-paired-daily-extrema-20260714-portable/};
+  \item \path{labs/results/robust-regime-rotation/consumed-5y-20260705-v3/};
+  \item \path{labs/results/paper-evidence-audit-20260720/summary.json};
+  \item \path{docs/experiences/all4one-july-prospective-check-2026-07-09.md}.
 \end{itemize}
-
-\section{Detailed Holdout Failure Analysis}
-
-The most diagnostic experiment was the final 12m/3m/30d holdout runner.  It was added specifically because earlier after-min outcome heads had found a positive sparse validation pocket.  Before the full run, the runner revealed a training-sampling bug: the reused position cap could select only positive market rows when positives were plentiful.  This was fixed with a local balanced sampler that retained negative/no-trade examples.
-
-After the fix, the after-min model still failed.  Its calibration metrics looked reasonable: market AUC 0.768, pair sell30 AUC 0.756, and tail AUC 0.738.  On holdout, these fell to 0.337, 0.362, and 0.393 respectively.  Actual after-min precision among accepted candidates fell from 46.2\% in calibration to 7.8\% in holdout.  The calibrated primary profile produced 8 holdout trades, 1 win / 7 losses, and -784.88 bps.  A high-coverage profile that reached 60 holdout trades produced 24 wins / 36 losses and -3389.87 bps.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{holdout_diagnostic_collapse.pdf}
-  \caption{Calibration-to-holdout collapse in the after-min One4All LSTM.  The apparent calibration signal did not survive the unseen 30-day period.}
-  \label{fig:holdoutcollapse}
-\end{figure}
-
-A second variant trained directly on sell30-outcome labels.  This was motivated by the observation that exact minima are difficult targets and barrier events are more directly related to trading.  However, the sell30-outcome model also failed: its primary profile lost -2135.32 bps over 34 fills with 12 wins / 22 losses.  Although the holdout candidate universe had high raw +30 bps touch precision, the losing misses were large.
-
-Figure~\ref{fig:lossasymmetry} shows the loss asymmetry.  In the after-min holdout candidate universe, many rows touched the +30 bps target, but timeout-close misses averaged approximately -192.9 bps.  A binary target that rewards +30 bps touch does not adequately control the magnitude of adverse timeout outcomes.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.92\textwidth]{loss_asymmetry.pdf}
-  \caption{Loss asymmetry in the 30-day holdout candidate universe.  High +30 bps touch precision was insufficient because timeout misses were much larger than wins.}
-  \label{fig:lossasymmetry}
-\end{figure}
-
-\section{Positive Empirical Findings}
-
-\subsection{Research controls and evidence discipline}
-
-The most durable success was procedural.  The study preserved negative results, separated validation pockets from causal evidence, and kept failures in the evidence set.  This prevented repeated rediscovery of the same overfit.  The final holdout runner also improved training by using balanced sampling instead of a positive-only cap.
-
-\subsection{Predictable target diagnostics}
-
-Outcome-target scans showed that some targets were more learnable than exact local extrema.  Stop-risk, realized volatility, high-MFE, and broad range variables produced stronger diagnostics than exact min/max timing.  This agrees with the practical machine-learning principle that targets should match tradeable outcomes rather than visually obvious but untradeable extrema \citep{lopezdeprado2018afml}.
-
-\subsection{Sparse precision pockets}
-
-Several model families could find sparse profitable or high-win pockets: One4All single-train LSTM, after-min outcome-head sparse profiles, 1D CNN high-win variants, and high-win rescue modes.  These pockets are useful evidence that the features contain some signal, but they were not sufficiently stable or frequent for the two-trades-per-day design constraint.
-
-\subsection{Slow regime rotation}
-
-Monthly regime rotation was the strongest research direction.  It trades far less often, but it benefits from larger signal-to-noise ratio and lower fee drag.  Figure~\ref{fig:rotation} plots the paper equity paths for three rotation variants.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.95\textwidth]{regime_rotation_equity.pdf}
-  \caption{Paper equity paths for slow regime-rotation baselines.  These low-frequency policies were more robust than the high-frequency 5-minute entry models, but remain sparse and concentrated.}
-  \label{fig:rotation}
-\end{figure}
-
-\section{Failure Modes}
-
-\subsection{Exact minima and maxima}
-
-The exact min/max framing repeatedly failed.  It was tempting because it matched the initial trading hypothesis: buy the pair near a minimum and sell it near the next maximum.  In practice, local extrema were noisy, unstable, and often untradeable.  False-min/false-max retraining improved some sparse precision pockets but did not produce a high-coverage positive strategy.
-
-\subsection{High-frequency two-trades-per-day requirement}
-
-The two-trades-per-day requirement was especially costly.  Sparse profiles could sometimes be positive; high-coverage profiles were generally negative.  In the final holdout, the only after-min profile reaching 60 trades lost -3389.87 bps.  Earlier widened and bad-entry retrains similarly produced more trades but more losses than wins.
-
-\subsection{Validation-tuned blacklists}
-
-The market-breadth blacklist was a useful diagnostic but did not validate backward.  It reduced loss and stop count in the previous-window test, but still lost money.  This is a classic example of a rule that may capture a real regime feature but still overfit its threshold and symbol context.
-
-\subsection{Architecture swaps without target repair}
-
-Transformer, CNN, TCN, and robust FFN+LSTM variants did not solve the core problem.  Some improved label AUCs or sparse precision, but the paper simulator exposed poor trade translation.  The failure was not primarily lack of network capacity; it was target/exit mismatch, loss-tail asymmetry, and non-stationarity.
-
-\section{Limitations}
-
-This paper does not claim statistical significance under a fully formal multiple-testing correction.  The result set itself demonstrates extensive search, which is why the paper emphasizes frozen chronological failures over validation-tuned returns.  Candle-level backtests cannot model order-book queue position, live spread, missed fills, latency, or exchange failure modes.  Asset-eligibility screening is mechanical and should not be interpreted as a legal, religious, or investment judgment.  Finally, the slow rotation results are concentrated and sparse; they are not sufficient evidence for deployment.
-
-\section{Code and Reproducibility Artifacts}
-
-The public research repository is available as a \repositoryurl{} \citep{quantbot2026repo}.  It contains the paper source, simulator code, research scripts, safety documentation, experience-memory notes, tests, and generated publication figures.  Following machine-learning reproducibility guidance \citep{pineau2021improving}, the repository records negative results and frozen chronological protocols rather than only the best validation runs.  It also treats operational boundaries as part of the artifact: raw candles, model checkpoints, private configuration, local portfolios, and secrets are intentionally excluded, which reduces leakage risk and aligns with warnings about hidden technical debt in machine-learning systems \citep{sculley2015technicaldebt}.
-
-Raw candles are public Binance Spot OHLCV data; where redistribution is inconvenient, the exact symbol universe and chronological splits above are sufficient to reconstruct the final holdout dataset from public kline downloads.  Generated figures and tables are produced by the publication asset script in \path{latex-publication/scripts/}.  Key relative artifacts include:
-\begin{itemize}[leftmargin=*]
-  \item \path{docs/experiences/strategy-research-results.md}
-  \item \path{docs/experiences/one4all-30d-holdout-calibration-2026-06-29.md}
-  \item \path{docs/research/all4one-actual-experiments-results-2026-06-26.md}
-  \item \path{docs/research/all4one-market-breadth-blacklist-winning-strategy-2026-06-27.md}
-  \item \path{scripts/run_one4all_30d_holdout_calibrated.py}
-  \item \path{labs/results/one4all_30d_holdout_calibrated_20260629/summary.json}
-  \item \path{labs/results/one4all_30d_holdout_outcome_label_calibrated_20260629/summary.json}
-  \item \path{labs/results/regime_rotation_causal_selection_20260627/cal6_v1/summary.json}
-\end{itemize}
+The mutable \repositoryurl{} \citep{quantbot2026repo} is a discovery location, not yet an immutable archival DOI.  The paper therefore avoids claiming that the current public repository alone is sufficient for exact end-to-end reconstruction.
 
 \section{Conclusion}
 
-The study did not find a deployable high-frequency intraday LSTM strategy.  It found signals, and some validation pockets were positive, but the decisive chronological tests failed.  The strongest diagnosis is that exact min/max and after-min timing are less predictable than broader outcome and regime variables; binary +30 bps touch labels are insufficient because losses are asymmetric; and forcing trade frequency converts sparse signal into negative expectancy.  Under the tested assumptions, the appropriate policy conclusion is abstention.
+Within the tested, mostly exploratory protocols, event-ranking performance did not establish positive executable policy value.  The most defensible later-period result is the unchanged nineteen-cycle July campaign, which lost 6.72\% at 31 bps after extensive predecessor search.  The local-extrema and paired daily studies show that high ROC AUC can coexist with low average precision, weak gross edge, and negative stateful policy return.  The positive slow-rotation history remains a consumed, concentrated control rather than deployment evidence.
 
-Future work should move away from additional threshold sweeps over local extrema.  More defensible targets would model executed-policy distributions directly: probability of target-before-timeout, timeout severity, expected net, lower-tail quantiles, and calibrated uncertainty on every potential entry.  In parallel, the slow regime-rotation family deserves more careful causal stress testing because it currently represents the most robust baseline in this evidence set.
+The AI-assisted revision made one contribution that is measurable in the record: it helped expose claims and figures that failed provenance or chronology checks.  Correcting those errors narrowed the conclusion but strengthened its credibility.  No evaluated policy passed its economic and evidence gates, so the operational conclusion remains \texttt{NO\_TRADE}.
+
+Future work should pre-register a policy-conditioned target, a cash/abstain action, a point-in-time universe, full-horizon purges, next-executable-price timing, multiple seeds, all-in cost stresses, benchmark excess, drawdown and concentration gates, and a genuinely prospective evaluation window.  Additional threshold search on the consumed periods would not answer the question.
+
+\clearpage
+\appendix
+\section{Complete Local-Extrema Model Diagnostics}
+
+Tables~\ref{tab:all-minimum-models} and~\ref{tab:all-maximum-models} report every model shown in Figure~\ref{fig:local-extrema}.  AUC and AP summarize rare-event ranking; P/R is threshold-specific precision/recall; gross and net means are bps per completed cycle; and Return/$|\mathrm{DD}|$ gives compounded return and maximum-drawdown magnitude in percent at the primary 31-bps cost.  Only the attention CNN--LSTM row in each direction was selected by the validation protocol.  Every other July row is a post-hoc diagnostic and cannot replace the failed validation gate or support model promotion.
+
+\begin{center}
+  \captionsetup{hypcap=false}
+  \captionof{table}{All 14 local-minimum models on the July 1--12 model-specific evaluation.  The selected row completed 9 cycles; all unselected rows are post-hoc diagnostics.  Returns are long-only next-open entries from cash under a 31-bps completed-cycle deduction.}
+  \label{tab:all-minimum-models}
+\end{center}
+\begingroup
+  \renewcommand{\theHtable}{minimum-internal-\arabic{table}}
+  \scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+  \renewcommand{\arraystretch}{1.08}
+  \input{tables/local_minimum_all_models.tex}
+  \addtocounter{table}{-1}
+\endgroup
+
+\begin{center}
+  \captionsetup{hypcap=false}
+  \captionof{table}{All 14 local-maximum models on the July 1--12 model-specific evaluation.  The selected row completed 15 cycles; all unselected rows are post-hoc diagnostics.  Return is the advantage of selling an already-held Spot position to cash and later repurchasing under a 31-bps completed-cycle deduction; it is neither short P\&L nor standalone cash-entry return.}
+  \label{tab:all-maximum-models}
+\end{center}
+\begingroup
+  \renewcommand{\theHtable}{maximum-internal-\arabic{table}}
+  \scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+  \renewcommand{\arraystretch}{1.08}
+  \input{tables/local_maximum_all_models.tex}
+  \addtocounter{table}{-1}
+\endgroup
+\clearpage
 
 \bibliographystyle{plainnat}
 \bibliography{references}

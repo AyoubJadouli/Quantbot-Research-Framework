@@ -1,0 +1,155 @@
+# Frozen, consumed-evidence rebuild of guarded monthly regime rotation.
+# This configuration cannot authorize paper, testnet, mainnet, broker, or order activity.
+
+schema_version: robust-regime-rotation.v1
+campaign_id: robust-regime-rotation-consumed-5y-20260705-v3
+research_only: true
+trade_authorized: false
+deployment_ready: false
+operational_action: NO_TRADE
+consumed_evidence: true
+promotion_eligible: false
+
+compliance:
+  policy_mode: research_only_no_orders
+  universe_status: needs_scholar_review
+  spot_only: true
+  fully_funded: true
+
+symbols:
+  - BTCUSDT
+  - ETHUSDT
+  - SOLUSDT
+  - XRPUSDT
+  - BNBUSDT
+  - DOGEUSDT
+  - SHIBUSDT
+  - ADAUSDT
+  - AVAXUSDT
+  - TRXUSDT
+
+data:
+  source: official_binance_public_spot_archive
+  source_base: https://data.binance.vision/data/spot
+  interval: 1d
+  cache_dir: data/raw/robust-regime-rotation-1d
+  history_start: "2021-06-01T00:00:00Z"
+  validation_start: "2022-10-01T00:00:00Z"
+  validation_end_exclusive: "2026-07-01T00:00:00Z"
+  # July 1 supplies the terminal open only; its later values are outside the score period.
+  terminal_open_time: "2026-07-01T00:00:00Z"
+  archive_end_exclusive: "2026-07-02T00:00:00Z"
+  require_complete_daily_grid: true
+  require_valid_ohlc: true
+  point_in_time_eligibility_only: true
+  prohibit_full_sample_row_filter: true
+  expected_scored_complete_months: 45
+  workers: 10
+
+rotation:
+  formation_days_values: [30, 45, 60, 90, 120]
+  top_k_values: [1, 2, 3]
+  market_threshold_bps_values: [-500.0, 0.0, 500.0, 1000.0]
+  min_selected_formation_bps_values: [0.0, 500.0, 1000.0, 2000.0]
+  calibration_windows: 12
+  minimum_complex_family_history_months: 12
+  required_history_days: 365
+  min_calibration_trades: 3
+  selection_round_trip_cost_bps: 20.0
+  max_drawdown_weight: 0.2
+  loss_penalty_bps: 150.0
+  low_trade_penalty_bps: 250.0
+  concentration_limit: 0.45
+  concentration_penalty_bps: 1500.0
+  family_complexity_penalties_bps:
+    simple: 0.0
+    generalized: 300.0
+    topk_risk: 100.0
+  families: [simple, generalized, topk_risk, no_trade]
+  stable_tie_break: parameter_then_universe_order
+  challenger:
+    strategy_id: guard12_cap2
+    reuse_baseline_policy: true
+    maximum_selected_pairs: 2
+    maximum_pair_weight: 0.5
+    pair_weight: 0.5
+    require_individually_positive_momentum: true
+    require_chosen_minimum_momentum: true
+    leave_unused_allocation_in_cash: true
+  bootstrap:
+    seed: 20260705
+    samples: 5000
+    block_months: 4
+
+controls:
+  strategy_order:
+    - guard12_baseline
+    - guard12_cap2
+    - fixed60_top1
+    - equal_weight_hold
+    - no_trade
+  fixed60_top1:
+    formation_days: 60
+    top_k: 1
+    market_threshold_bps: 0.0
+    min_selected_formation_bps: 0.0
+  equal_weight_hold: {pair_weight: 0.1}
+  no_trade: {cash_weight: 1.0}
+
+portfolio:
+  starting_equity_usdt: 100.0
+  round_trip_cost_scenarios_bps: [21.0, 31.0, 51.0]
+  primary_decision_cost_bps: 31.0
+  long_only: true
+  fully_funded: true
+  allow_short: false
+  allow_leverage: false
+  terminal_liquidation: true
+  credit_cash_yield: false
+  drift_aware_weights: true
+  next_open_execution: true
+
+historical_decision_rule:
+  label_if_all_gates_pass: historical_improvement_diagnostic
+  otherwise: historical_challenger_rejected
+  positive_at_31bps: true
+  beats_baseline_at_31bps: true
+  drawdown_no_worse_than_baseline: true
+  maximum_pair_weight: 0.5
+  positive_first_half: true
+  positive_second_half: true
+  positive_at_51bps: true
+  leave_one_traded_month_out_above_start: true
+  prospective_promotion_outside_campaign: true
+
+prospective_lock:
+  outside_current_campaign: true
+  minimum_completed_months: 24
+  minimum_traded_months: 12
+  maximum_completed_months: 36
+  single_evaluation: true
+
+smoke:
+  default_months: 1
+  minimum_months: 1
+  maximum_months: 3
+  evidence_eligible: false
+
+results:
+  output_dir: labs/results/robust-regime-rotation/consumed-5y-20260705-v3
+  require_new_directory: true
+  require_new_evidence_output: true
+  write_daily_equity: true
+  write_daily_weights: true
+  write_decisions: true
+  write_monthly_returns: true
+  write_provenance: true
+  write_source_hashes: true
+  write_artifact_hashes: true
+
+limitations:
+  - All observations through June 2026 are consumed research evidence, not a pristine holdout.
+  - The challenger is the sole frozen concentration modification; no post-result repair is allowed.
+  - Daily OHLC cannot model intraday spread, slippage, impact, latency, or missed fills.
+  - Mechanical asset screening needs scholar review and is not a halal ruling.
+  - No historical outcome authorizes paper or live orders; operational action remains NO_TRADE.

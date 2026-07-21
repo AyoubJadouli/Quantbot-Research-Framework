@@ -1,0 +1,88 @@
+schema_version: gurgul-paired-extrema.v1
+campaign_id: gurgul-paired-daily-extrema-20260714
+research_only: true
+trade_authorized: false
+deployment_ready: false
+operational_action: NO_TRADE
+promotion_eligible: false
+
+paper:
+  doi: 10.1016/j.ijforecast.2025.02.007
+  adaptation_notice: ohlcv_only_cost_aware_reproduction_not_exact_multimodal_replication
+
+compliance:
+  policy_mode: research_only_no_orders
+  spot_only: true
+  fully_funded: true
+  allow_short: false
+  allow_leverage: false
+  allow_borrowing: false
+
+symbols: [BTCUSDT, ETHUSDT]
+
+data:
+  source: official_binance_public_spot_archive
+  interval: 1d
+  cache_dir: data/raw/robust-regime-rotation-1d
+  start: "2021-06-01T00:00:00Z"
+  end_exclusive: "2026-07-02T00:00:00Z"
+  require_complete_grid: true
+  local_only: true
+
+target:
+  windows_days: [7, 14, 21]
+  sequence_days: 14
+  price_field: open
+  predict_next_day: true
+  separate_minimum_maximum_models: true
+
+cross_validation:
+  fold_test_starts:
+    - "2023-10-01T00:00:00Z"
+    - "2024-01-01T00:00:00Z"
+    - "2024-04-01T00:00:00Z"
+    - "2024-07-01T00:00:00Z"
+    - "2024-10-01T00:00:00Z"
+    - "2025-01-01T00:00:00Z"
+    - "2025-04-01T00:00:00Z"
+  fold_test_months: 3
+  calibration_days: 90
+  final_calibration_start: "2025-04-01T00:00:00Z"
+  final_holdout_start: "2025-07-01T00:00:00Z"
+  final_holdout_end_exclusive: "2026-07-01T00:00:00Z"
+
+models:
+  families: [logistic, hist_gradient_boosting, mlp, lstm, tft_proxy]
+  negative_to_positive_ratio: 4
+  deep_epochs: 12
+  deep_batch_size: 128
+  hidden_size: 24
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  seed: 20260714
+  torch_threads: 8
+
+strategy:
+  starting_equity_usdt: 100.0
+  sleeve_weight: 0.5
+  start_in_cash: true
+  threshold_grid: [0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90]
+  minimum_calibration_completed_cycles: 2
+  minimum_cv_completed_cycles: 14
+  minimum_cv_positive_folds: 4
+  round_trip_cost_bps: 31.0
+  cost_stress_bps: [21.0, 31.0, 51.0]
+  execute_next_open: true
+  conflict_action: HOLD_STATE
+  terminal_liquidation: true
+
+results:
+  output_dir: labs/results/gurgul-paired-daily-extrema-20260714
+  require_new_directory: true
+
+limitations:
+  - The local history is much shorter than the paper and each test fold is one quarter, not 1.5 years.
+  - Public Binance OHLCV cannot reproduce the paper's on-chain, text, GitHub, Trends, or macro inputs.
+  - Histogram gradient boosting and the TFT-inspired proxy are not exact XGBoost or TFT implementations.
+  - The holdout is model-specific but was exposed by unrelated repository research.
+  - Daily opens omit spread, slippage, latency, market impact, and fill uncertainty.

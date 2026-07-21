@@ -1,0 +1,146 @@
+# Frozen, research-only comparison of published or published-inspired strategies.
+# This file cannot authorize paper, testnet, mainnet, broker, or order activity.
+
+schema_version: published-strategy-comparison.v1
+campaign_id: published-strategy-three-month-20260703-v1
+research_only: true
+trade_authorized: false
+operational_action: NO_TRADE
+consumed_descriptive_evidence: true
+
+compliance:
+  policy_mode: research_only_no_orders
+  universe_status: needs_scholar_review
+  spot_only: true
+  fully_funded: true
+
+symbols:
+  - BTCUSDT
+  - ETHUSDT
+  - SOLUSDT
+  - XRPUSDT
+  - BNBUSDT
+  - DOGEUSDT
+  - SHIBUSDT
+  - ADAUSDT
+  - AVAXUSDT
+  - TRXUSDT
+
+data:
+  source: official_binance_public_spot_archive
+  source_base: https://data.binance.vision/data/spot
+  interval: 1d
+  cache_dir: data/raw/published-strategy-comparison-1d
+  history_start: "2024-09-01T00:00:00Z"
+  validation_start: "2026-04-01T00:00:00Z"
+  validation_end_exclusive: "2026-07-01T00:00:00Z"
+  # The July 1 daily file supplies only its opening price for terminal valuation
+  # and liquidation. Its later OHLC/volume values are outside the scored period.
+  archive_end_exclusive: "2026-07-02T00:00:00Z"
+  terminal_open_time: "2026-07-01T00:00:00Z"
+  require_complete_daily_grid: true
+  require_valid_ohlc: true
+  workers: 10
+
+portfolio:
+  starting_equity_usdt: 100.0
+  round_trip_cost_scenarios_bps: [21.0, 31.0, 51.0]
+  base_gate_round_trip_cost_bps: 21.0
+  long_only: true
+  fully_funded: true
+  allow_short: false
+  allow_leverage: false
+  terminal_liquidation: true
+  credit_cash_yield: false
+
+strategies:
+  ctrend:
+    model: pooled_rolling_elastic_net
+    adaptation_notice: ten_pair_equal_weight_ctrend_inspired_not_exact_paper_replication
+    feature_count: 28
+    oscillator_periods:
+      rsi: 14
+      stochastic_rsi: 14
+      stochastic_k: 14
+      stochastic_d: 3
+      cci: 20
+    price_sma_windows: [3, 5, 10, 20, 50, 100, 200]
+    price_macd: {fast: 12, slow: 26, signal: 9}
+    quote_volume_sma_windows: [3, 5, 10, 20, 50, 100, 200]
+    quote_volume_macd: {fast: 12, slow: 26, signal: 9}
+    chaikin_money_flow_window: 21
+    bollinger: {window: 20, standard_deviations: 2.0}
+    cross_section_rank_range: [-0.5, 0.5]
+    decision_weekday_utc: Sunday
+    training_cross_sections: 52
+    l1_ratio: 0.5
+    alpha_selector: corrected_aic
+    alpha_grid:
+      - 0.000001
+      - 0.000003
+      - 0.00001
+      - 0.00003
+      - 0.0001
+      - 0.0003
+      - 0.001
+      - 0.003
+      - 0.01
+      - 0.03
+      - 0.1
+    portfolios:
+      ctrend_top2: {selected_pairs: 2, equal_weight: true, always_invest: true}
+      ctrend_top1_net_gate:
+        selected_pairs: 1
+        equal_weight: true
+        minimum_forecast_bps: 21.0
+
+  donchian_ensemble:
+    horizons_days: [5, 10, 20, 30, 60, 90, 150, 250, 360]
+    volatility_window_days: 90
+    annualized_volatility_target: 0.25
+    per_horizon_leverage_cap: 1.0
+    per_asset_sleeve: 0.1
+    volatility_rebalance_relative_threshold: 0.2
+    stop: nondecreasing_donchian_midpoint
+    same_day_stop_allowed: false
+
+  time_series_momentum:
+    volatility_window_days: 90
+    maximum_pair_weight: 0.25
+    allocation: inverse_volatility_with_cash_remainder
+    variants:
+      tsmom_12m_long_cash: {lookbacks_days: [365]}
+      tsmom_blend_1_3_12_long_cash: {lookbacks_days: [30, 90, 365]}
+
+benchmarks:
+  equal_weight_buy_hold: {pair_weight: 0.1}
+  btc_buy_hold: {symbol: BTCUSDT, weight: 1.0}
+  regime_rotation_30d_top1:
+    formation_days: 30
+    market_regime: equal_weight_mean_return_strictly_positive
+    selection: highest_pair_return
+    selected_pairs: 1
+  no_trade: {cash_weight: 1.0}
+
+smoke:
+  default_days: 14
+  minimum_days: 1
+  maximum_days: 31
+  evidence_eligible: false
+
+results:
+  output_dir: labs/results/published-strategy-comparison/three-month-20260703-v1
+  require_new_directory: true
+  write_daily_equity: true
+  write_daily_weights: true
+  write_decisions: true
+  write_leaderboard: true
+  write_provenance: true
+
+limitations:
+  - The scored period was exposed in earlier project work and is not a pristine holdout.
+  - CTREND is adapted to ten equal-weight Binance Spot pairs and is not an exact paper replication.
+  - Three months contain only 14 CTREND decisions and three economically effective monthly allocations.
+  - Daily OHLC does not model spread, slippage, impact, latency, or executable intraday fills.
+  - All assets remain mechanically screened and need scholar review.
+  - No result changes the operational NO_TRADE state.

@@ -1,4 +1,6 @@
-# Quantbot Complete Strategy Ledger Through 2026-06-28
+# Quantbot Complete Strategy Ledger Through 2026-07-09
+
+Last consolidated: 2026-07-09. This is the single master index; detailed documents remain the evidence sources linked below.
 
 Status: research and paper backtesting only. No strategy in this file is approved for live trading, income claims, or Binance mainnet orders.
 
@@ -15,6 +17,33 @@ Current conservative conclusion:
 - The live-test agent is now paper-only guarded monthly rotation, not raw DL signal trading.
 
 All simulator trade win rates and returns below are after the configured paper-simulator fee assumptions when a simulator was used, usually 20 bps roundtrip unless stated otherwise.
+
+## 2026-07-09 Hierarchical Hourly/Minute Extrema LSTM
+
+The requested mandatory-daily hierarchy was implemented and fully replayed. Ten pair-specific
+hourly LSTMs used 168 completed 1h OHLCV/indicator bars to predict the next 24h low and the maximum
+after that low. Ten pair-specific minute LSTMs used 120 completed 1m bars to refine entry and exit
+timing. A random-forest meta-selector trained after January-March out-of-sample base inference and
+always selected one pair. April-June was chronologically held out inside this campaign but is
+consumed by earlier repository research.
+
+| Policy | Cost | Days/cycles | Wins/Losses | Summed bps | Compounded return | Final 100 USDT | Decision |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Frozen learned selector | 20 bps | 91 / 91 | 41 / 50 | -3134.45 | -2866.09 bps | 71.34 | Reject |
+| Frozen learned selector | 31 bps | 91 / 91 | 37 / 54 | -4132.72 | -3546.44 bps | 64.54 | Reject |
+| Best frozen causal baseline, highest confidence | 31 bps | 91 / 91 | 38 / 53 | -1791.12 | -1740.26 bps | 82.60 | Reject |
+| Balanced post-hoc selector | 31 bps | 91 / 91 | 36 / 55 | -2694.57 | -2507.59 bps | 74.92 | Reject |
+| Hindsight best pair | 31 bps | 91 / 91 | 76 / 15 | +15450.31 | +35480.05 bps | 454.80 | Future-aware; invalid |
+
+The frozen heads did not learn useful extrema timing: all 910 hourly ordered-high outputs were hour
+23, every minute-low output was bucket 0, and the other heads were similarly concentrated at
+endpoints. Validation hourly-low MAE was 11.06 hours; minute-low MAE was 5.29 ten-minute buckets.
+The all-pair scheduled universe averaged -18.35 gross bps before costs. A final audit corrected a
+selector pair-row alignment bug and regenerated both learned-selector artifacts; causal baselines
+and LSTM predictions were unaffected. A class-balanced third epoch and a more regularized
+no-calendar selector reduced the selector loss but remained deeply negative and put 75.82% of
+trades in TRX. Stop tuning this family on April-June. Full evidence and detailed artifact references are in
+`docs/experiences/hierarchical-extrema-lstm-2026-07-09.md`.
 
 ## Safety Baseline
 
@@ -439,6 +468,79 @@ This is not a strategy, but it is part of the current research workflow.
 Current URL when server is running:
 
 - `http://127.0.0.1:8000`
+
+## Complete Strategy, Result, And Remarks Index
+
+This section incorporates the later Chronos, GRU, four-hour, order-book, intraday, low-anchor, OverWiner, published-strategy, and latest regime-rotation campaigns that were added after the original ledger date.
+
+Status meanings: `VALIDATION_ONLY` means the result was selected on consumed data; `DIAGNOSTIC` means it is useful evidence but not a deployable result; `LOCKED_TEST` means an unseen test artifact exists; `NO_TRADE` means the safety/promotion gate correctly abstained; `INVALID` means future-aware or otherwise unusable for performance claims.
+
+| Strategy family / variant | Best or latest result found | Critical remark | Decision | Detailed reference |
+|---|---:|---|---|---|
+| Early single-pair and public baselines | Rules -1.36 bps; ML 0 fills; SOL exploratory +32.88 bps on 1 fill; SOL 1-year -1.71 bps | Sparse, flat, or worse than hold; useful infrastructure checks only | `REJECTED` | [strategy conclusion](strategy-results-conclusion.md#baseline-syntheticreplay-backtests) |
+| Top-100 public optimizer | Mean -2.02 bps; 2,397 trades; max window +24.84 bps | Broad search increased fee drag and weak signals | `REJECTED` | [strategy conclusion](strategy-results-conclusion.md#top-100-public-optimizer) |
+| Dynamic trend | -41.88 bps; 119 fills; better than a severely falling SOL hold | Defensive capital preservation, not positive expectancy | `REJECTED` | [strategy conclusion](strategy-results-conclusion.md#dynamic-trend-strategy) |
+| Cross-pair hourly target | +20 bps on 2 replay fills; top-10 candle test -635 bps on 31 fills | Replay sample is meaningless; candle result failed | `REJECTED` | [strategy conclusion](strategy-results-conclusion.md#cross-pair-hourly-target) |
+| Cross-pair volume/perturbation rotation | Optimized +679.19 bps; 75 fills; 63/12; 84% win rate | Approximately 40,000 configurations searched on the same year; folds were not untouched; return is cumulative trade bps, not a true cash-compounded curve; OHLC touch fills omit spread/slippage | `HISTORICAL_BASELINE` | [strategy section](strategy-results-conclusion.md#cross-pair-volumeperturbation-rotation), [implementation](../../src/quantbot/research/volume_perturbation.py), [notebook](../../labs/notebooks/cross_pair_volume_perturbation_strategy.ipynb), [ExecPlan 0012](../exec-plans/active/0012-cross-pair-hourly-target.md) |
+| 15m dip/peak cross-pair ML | +950.87 bps; 19 fills; 15/4; -568.08 bps versus hold | AUC 0.5602 and too few trades; positive pocket did not beat hold | `SUPERSEDED` | [strategy section](strategy-results-conclusion.md#15m-dip-peak-cross-pair-model), [ExecPlan 0013](../exec-plans/active/0013-dip-peak-cross-pair-ml.md) |
+| All4One enriched min-loss | +5948.23 bps; 82 fills; 61/21; 74.39% | Directly validation-tuned; historical artifacts are not currently present; later frozen 3-fold walk-forward was -4258.84 bps with 0/3 positive folds | `VALIDATION_ONLY` | [All4One strategy](all4one-strategy.md), [full report](all4one-full-experiment-report-2026-06-25.md), [experience ledger](../experiences/strategy-research-results.md) |
+| All4One local/tiny refinements | Up to +6294.39 bps; 82 fills | More in-sample search on the same consumed validation interval; highest return is least trustworthy | `INVALID_FOR_PROMOTION` | [full report](all4one-full-experiment-report-2026-06-25.md), [next plan](all4one-next-optimization-plan.md) |
+| All4One loss reducers | CNN+failure blocker +195.14 bps; 60 fills | Several filters reduced damage but most remained negative; frequency/precision trade-off unresolved | `DIAGNOSTIC` | [full experiment report](all4one-full-experiment-report-2026-06-25.md), [DL architecture](all4one-dl-architecture.md) |
+| All4One cascade and dynamic stop | ZEC/TAO dynamic-tighten +3220.56 bps; 94 fills; 62/32 | Symbol concentration, validation tuning, and OHLC execution assumptions; prior-window transfer failed | `VALIDATION_ONLY` | [cascade report](all4one-dl-cascade-megamesh-summary-2026-06-25.md), [actual experiments](all4one-actual-experiments-results-2026-06-26.md) |
+| All4One market-breadth blacklist | +3828.80 bps; 87 fills; 60/27; 68.97% | Highest reported latest-3m return, but blocker thresholds were selected on the same interval; previous 3m fixed policy was -1426.11 bps; raw campaign artifacts are missing | `VALIDATION_ONLY` | [winning-strategy report](all4one-market-breadth-blacklist-winning-strategy-2026-06-27.md), [bad-trade conditions](one4all-bad-trade-conditions-2026-06-27.md) |
+| All4One hard-24h and high-win policies | Best hard-24h +1744.08 bps; best high-win +1249.78 bps at 73.13% | No tested policy reached 80% win rate; coverage forced by tiny targets reduced expectancy | `RESEARCH_ONLY` | [actual experiments](all4one-actual-experiments-results-2026-06-26.md), [full report](all4one-full-experiment-report-2026-06-25.md) |
+| All4One EV policy v2 | Target-100 fallback +1447.73 bps; corrected causal target-120 -992.28 bps | Hand-written EV looked positive only in selected/oracle-style diagnostics; corrected causal path failed | `REJECTED` | [actual experiments](all4one-actual-experiments-results-2026-06-26.md), [EV runner](../../scripts/test_all4one_ev_policy.py) |
+| One4All label frontier | Up to 76.19% label precision; practical 71.20% | Label precision is not trade PnL; pair selection and exits degraded conversion | `LABEL_ONLY` | [All4One strategy](all4one-strategy.md), [validation checklist](one4all-validation-optimization-checklist-2026-06-27.md) |
+| One4All first-touch / after-min / outcome-head models | Sparse positive pockets, but high-coverage profiles negative; 30-day calibrated holdout failed | Correcting labels improved realism but not after-fee expectancy; latest holdout after-min primary -784.88 bps | `REJECTED` | [false min/max](../experiences/one4all-false-minmax-lstm-2026-06-28.md), [first-touch](../experiences/one4all-first-touch-best-peak-lstm-2026-06-28.md), [after-min](../experiences/one4all-after-min-first-touch-lstm-2026-06-28.md), [outcome heads](../experiences/one4all-after-min-outcome-heads-lstm-2026-06-28.md), [holdout](../experiences/one4all-30d-holdout-calibration-2026-06-29.md) |
+| One4All causal history-window selection | 12m least-bad at -156.52 bps; 32 fills | All history windows were negative after fees; 60m collapsed labels and inverted AUC | `NO_TRADE` | [experience ledger](../experiences/strategy-research-results.md), [validation checklist](one4all-validation-optimization-checklist-2026-06-27.md) |
+| One4All 13-month snapshot | 71.15% label precision on 312 selected rows | One-month validation snapshot has no trade-level promotion evidence; live tester remains guarded monthly rotation | `RESEARCH_ONLY` | [live-agent experience](../experiences/live-agent-13m-one4all-rotation-2026-06-28.md), [ExecPlan 0021](../exec-plans/active/0021-live-test-13m-one4all-rotation.md) |
+| New All4One 1m OHLCV retrain | Validation -270.40 bps; June holdout -2023.98 bps at 20 bps; 102 holdout fills | Execution-consistent first-touch labels improved methodological honesty but did not produce positive after-fee expectancy; universe was BTC/ETH/SOL only | `NO_TRADE` | [experience](../experiences/all4one-1m-retrained-walkforward-2026-07-08.md), [runner](../../scripts/train_all4one_1m_retrained_walkforward.py), [summary](../../labs/results/all4one-1m-retrained-latest-month-20260708/summary.json) |
+| All4One 1m forced-daily coverage | Historical June +644.07 bps at 20 bps; +299.07 bps at 31 bps; 30/30 trade days | Historical full-day maximum selector was later found noncausal; retain only as an invalidated artifact | `INVALIDATED` | [forced-daily experience](../experiences/all4one-1m-forced-daily-2026-07-08.md), [summary](../../labs/results/all4one-1m-forced-daily-20260708/summary.json) |
+| All4One 1m forced-daily latest three-month holdout | Historical April-June +399.87 bps at 20 bps; -590.87 bps at 31 bps | Invalidated: full-day selection used later candles to choose the entry timestamp | `INVALIDATED` | [historical experience](../experiences/all4one-1m-forced-daily-latest-3m-2026-07-08.md), [historical summary](../../labs/results/all4one-1m-forced-daily-latest-3m-20260708/summary.json) |
+| All4One 1m forced-daily causal correction | April-June -1646.64 bps at 20 bps; -2444.25 bps at 31 bps; 91/91 trade days | Causal first-signal/23:00 fallback preserves daily coverage but fails after-fee expectancy; expected-net and fixed-time refinements also failed | `NO_TRADE` | [refinement audit](../experiences/all4one-1m-refinement-audit-2026-07-08.md), [summary](../../labs/results/all4one-1m-forced-daily-causal-latest-3m-20260708/summary.json), [runner](../../scripts/train_all4one_1m_retrained_walkforward.py) |
+| All4One 1m mandatory fixed-time retraining | April-June -1657.50 bps at 20 bps; -2454.08 bps at 31 bps; 91/91 trade days | Retraining at the fixed decision hour and economic-label/inverse-ranking tests did not recover positive expectancy | `NO_TRADE` | [refinement audit](../experiences/all4one-1m-refinement-audit-2026-07-08.md), [campaign](../../scripts/optimize_all4one_1m_mandatory_daily.py), [summary](../../labs/results/all4one-1m-mandatory-daily-fixed-time-20260708/summary.json) |
+| All4One 1m mandatory extended search | Best valid selected candidate -1102.91 bps at 20 bps and -1951.89 bps at 31 bps; 91/91 days | Over 1,000 configurations across fixed-time, long-horizon, online, direct rank, shared-net, and pairwise ten-pair models remained negative; hindsight ten-pair ceiling +6440.23 bps is noncausal | `NO_PROFITABLE_CAUSAL_CANDIDATE` | [extended-search experience](../experiences/all4one-1m-mandatory-extended-search-2026-07-09.md), [best valid summary](../../labs/results/all4one-1m-mandatory-net-10pair-20260709/summary.json), [oracle ceiling](../../labs/results/all4one-1m-mandatory-ranker-10pair-balanced-20260709/oracle_ceiling.json) |
+| All4One frozen mandatory July forward check | July 1-7 -254.16 bps at 20 bps; -329.23 bps at 31 bps; 7/7 days | Frozen ten-pair model failed its first truly unseen short interval; no tuning was performed on July | `FORWARD_CHECK_FAILED` | [prospective experience](../experiences/all4one-july-prospective-check-2026-07-09.md), [summary](../../labs/results/all4one-1m-july-prospective-20260709/summary.json) |
+| Weekly two-week retraining | Causal threshold v1 +1394.51 bps; 68 fills | Positive but weaker than retrospective replay; short-window selector remains fragile | `CALIBRATION_HARNESS` | [actual experiments](all4one-actual-experiments-results-2026-06-26.md), [full report](all4one-full-experiment-report-2026-06-25.md) |
+| Megamesh standalone | Best strict 50m -871.76 bps; 2h -2341.89; 4h -1700.65 | Overtrading, timeout churn, and weak hit rate | `REJECTED` | [cascade/Megamesh report](all4one-dl-cascade-megamesh-summary-2026-06-25.md), [implementation](../../scripts/train_megamesh.py) |
+| Chronos Edge 40 | Refined calibration +243.85 bps on 14 trades; active diagnostic test -1250.80 bps on 69 trades | Calibration-only winner had no holdout; operational threshold correctly became `NO_TRADE` | `NO_TRADE` | [research report](chronos-edge-40.md), [experience](../experiences/chronos-edge-40-2026-07-01.md), [fine-tuning](../experiences/chronos-edge-finetuning-2026-07-01.md) |
+| Flat multi-timeframe Chronos | -39.15 bps over exposed April-June calibration | June was positive, but total period negative and no holdout | `NO_TRADE` | [experience](../experiences/flat-multitimeframe-chronos-2026-07-01.md) |
+| GRU architecture refinement | Small validation pockets up to +71.79 bps; frozen test negative in report | Architecture and threshold selection did not transfer; promotion rejected | `NO_TRADE` | [experience](../experiences/gru-architecture-refinement-2026-07-01.md) |
+| GRU competing-risk 100 | Validation +92.92 bps; active test +13.82 bps on 11 trades; frozen operational 0 | Validation passed no promotion gates; active result is too small and fragile | `NO_TRADE` | [experience](../experiences/gru-competing-risk-100-2026-07-02.md) |
+| Multi-timeframe sequence comparison | GRU active test -58.41 bps on 2 trades; selected backtest 0 | No profitable active validation profile | `NO_TRADE` | [experience](../experiences/multitimeframe-sequence-comparison-2026-07-01.md) |
+| Four-hour extrema LSTM | Valid active v2 diagnostic -20.61 bps at 21 bps, 4 trades | The +4,341,935.70 bps result is explicitly a future-aware hindsight ceiling and must be excluded | `NO_TRADE` | [research report](four-hour-extrema-lstm-report-2026-07-04.md), [experience](../experiences/four-hour-extrema-lstm-2026-07-04.md) |
+| Transparent volatility-breakout / meta-labeled baseline | No leading standalone result in the current ledger | Fail-closed reference strategy; not a promoted economic result | `REFERENCE_ONLY` | [strategy implementation](../../src/quantbot/strategy/transparent_baseline.py), [meta-label implementation](../../src/quantbot/strategy/meta_labeled.py) |
+| CDOS-30 optimal stopping | Design and framework evidence only | No validated positive trade campaign; stopping design remains exploratory | `DESIGN_ONLY` | [research design](cdos-30-optimal-stopping.md), [experience](../experiences/cdos-30-design-2026-07-01.md) |
+| Hourglass-30 output design | Model/output design only | No independent profitable backtest; not an active strategy decision | `DESIGN_ONLY` | [research design](hourglass-30-output-design.md), [experience](../experiences/hourglass-30-output-design-2026-07-01.md) |
+| Aegis Flow / order-book DL | No trained Spot L2 model; proxy order-book strategy -6927.85 bps, equity 100 -> 30.72 | Optimistic OHLC touch fills; no queue, spread, slippage, or real L2 history | `NO_TRADE` | [Aegis strategy](aegis-flow-strategy.md), [L2 feasibility](aegis-flow-training-and-realtime.md), [experience](../experiences/orderbook-stability-dl-strategy-2026-06-30.md) |
+| Intraday hourly ORB | -2454.94 bps targeted; -9445.46 bps high-turnover | 31 bps costs destroy expectancy; higher frequency worsens losses | `NO_TRADE` | [experience](../experiences/intraday-hourly-orb-2026-07-07.md) |
+| Intraday residual reversal | -2139.56 bps targeted; -9387.49 bps high-turnover | Mean-reversion signal did not survive fees and turnover | `NO_TRADE` | [experience](../experiences/intraday-residual-reversal-stat-arb-2026-07-07.md) |
+| Intraday taker-flow momentum | -9427.36 bps targeted; -9732.20 bps high-turnover | Strong fee/turnover failure | `NO_TRADE` | [experience](../experiences/intraday-taker-flow-momentum-2026-07-07.md) |
+| Low-anchor inverse | Full run approximately -9999.66 bps | Inverted cross-pair selection was destructive; smoke losses are also negative | `NO_TRADE` | [research report](low-anchor-inverse-weakness-backtest-report-2026-07-03.md), [experience](../experiences/low-anchor-inverse-weakness-backtest-2026-07-03.md) |
+| Low-anchor momentum | Full run approximately -9995.62 bps | Momentum-from-low limit profile failed after fees | `NO_TRADE` | [research report](low-anchor-momentum-limit-backtest-report-2026-07-03.md), [experience](../experiences/low-anchor-momentum-limit-backtest-2026-07-03.md) |
+| OverWiner causal training | Locked diagnostic -21.35 bps on 4 trades; operational 0 | Positive validation diagnostic was only 3 trades; locked test negative | `NO_TRADE` | [experience](../experiences/overwiner-causal-training-2026-07-02.md), [validation report](overwiner-validation-backtest-report-2026-07-02.md) |
+| OverWiner hybrid recurrent | Selection-only +480.18 bps on 61 validation trades | Explicitly selection-only; no locked promotion result | `NO_TRADE` | [experience](../experiences/overwiner-hybrid-recurrent-2026-07-02.md) |
+| OverWiner precision GRU | Locked diagnostic +84.04 bps on 11 trades; alternative locked test -666.62 bps on 47 trades | Tiny positive ensemble is fragile; operational path remains `NO_TRADE` | [experience](../experiences/overwiner-precision-joint-points-2026-07-02.md), [validation report](overwiner-validation-backtest-report-2026-07-02.md) |
+| OverWiner forced entry/exit | Final selected family approximately -9999 bps; 16,490 trades | Forced activity produced negative mean net bps and near-zero terminal equity | `NO_TRADE` | [research report](overwiner-forced-entry-dynamic-exit-report-2026-07-05.md), [experience](../experiences/overwiner-forced-entry-dynamic-exit-2026-07-05.md) |
+| OverWiner iterative buy refiner | -7140.08 bps at 21 bps; 783 trades; final equity 28.60 | Removed false positives but gross +5.18 bps stayed below 21-bps cost | `NO_TRADE` | [research report](overwiner-buy-refiner-report-2026-07-05.md), [experience](../experiences/overwiner-iterative-buy-refiner-2026-07-05.md) |
+| OverWiner after-min buy/sell | Consumed H1 constant -8659.98 bps; learned -9838.84 bps | Underpowered selection and negative economics across stress levels | `NO_TRADE` | [research report](overwiner-after-min-buy-sell-report-2026-07-05.md), [experience](../experiences/overwiner-after-min-buy-sell-policy-2026-07-05.md) |
+| OverWiner cadence | December -1198.15 bps; January +524.10 bps on 14 trades | January positive result failed minimum-trade and concentration gates | `NO_TRADE` | [research report](overwiner-frequency-cadence-report-2026-07-03.md), [experience](../experiences/overwiner-frequency-cadence-2026-07-03.md) |
+| OverWiner forced 30-minute cadence | Base approximately -9998 bps; smoke approximately -1042 to -1120 bps | Forced reservations and fee stress are decisively negative | `NO_TRADE` | [research report](overwiner-forced-30minute-cadence-report-2026-07-03.md), [experience](../experiences/overwiner-forced-30minute-cadence-2026-07-03.md) |
+| OverWiner action utility / set-valued / architecture branches | All gates failed or abstained; no supported architecture | Expected-net correction failed; oracle opportunity outputs are diagnostics, not predictions | `NO_TRADE` | [action utility report](overwiner-action-utility-report-2026-07-03.md), [set-valued report](overwiner-set-valued-timing-report-2026-07-02.md), [architecture report](overwiner-predecember-architecture-screen-report-2026-07-03.md) |
+| OverWiner oracle visualizations | Huge positive oracle values | Future-aware hindsight selection; explicitly unattainable and not model performance | `INVALID` | [strategy report](overwiner-strategy.md), [experience](../experiences/overwiner-15m-1m-2026-07-02.md) |
+| Published daily strategies | Best current Donchian -188.45 bps at 21 bps; hold and other selectors worse | Correct frozen comparison, but no profitable current 3-month policy; all operational actions remain `NO_TRADE` | `NO_TRADE` | [comparison report](published-strategy-three-month-comparison-report-2026-07-03.md), [experience](../experiences/published-strategy-comparison-2026-07-03.md) |
+| Monthly regime momentum / generalized rotation | Long-history positives: guarded 5y 100 -> 451.46; 27m/15m simple 100 -> 941.32 | Positive historical samples are concentration-sensitive and not current 3-month proof | `RESEARCH_ONLY` | [baseline](regime-momentum-rotation-baseline-2026-06-27.md), [generalization](regime-rotation-generalization-2026-06-27.md) |
+| Robust regime rotation | Historical canonical 100 -> 413.01 after 31 bps; latest 3m guard 0 trades | Historical challenger rejected; latest 3m fixed variants were negative or abstained | `NO_TRADE` | [robust report](robust-regime-rotation-report-2026-07-05.md), [latest 3m](../experiences/regime-rotation-latest-3m-diagnostic-2026-07-06.md) |
+| Regime fine-tune | Post-hoc 100 -> 1309.79 over 45 months | Selected on consumed history; paired challenger was rejected; not a current 3-month result | `NO_TRADE` | [experience](../experiences/regime-rotation-fine-tune-2026-07-06.md) |
+| Rotation exit overlay | Fixed stop diagnostics positive on long histories | Causal exit selection mixed or worse; fixed overlay not promoted | `NO_TRADE` | [experience ledger](../experiences/strategy-research-results.md), [ExecPlan 0020](../exec-plans/active/0020-regime-rotation-exit-overlay.md) |
+
+### Repository-wide audit remarks
+
+- The checkout contains 944 files under `labs/results`, including 68 `summary.json` files. All currently present summaries were classified above or in the detailed sections already in this document.
+- 443 historical artifact paths referenced by documents are absent from the current checkout. Missing raw All4One and early volume-rotation artifacts mean those older positive numbers cannot be independently rehashed today.
+- The strongest current three-month evidence is negative or abstaining: guarded rotation 0 bps, published Donchian -188.45 bps, order-book proxy -6927.85 bps, and the July intraday campaigns negative.
+- Future-aware oracle ceilings, label precision, AUC, win rate, and positive calibration pockets are not profitability evidence without an untouched trade-level holdout.
+- All strategies remain paper/research-only. The operational default is `NO_TRADE`.
 
 ## Current Rankings
 
